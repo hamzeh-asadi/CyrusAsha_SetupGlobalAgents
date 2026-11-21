@@ -552,6 +552,11 @@ if (-not (Test-Path -LiteralPath $McpFile)) {
     "codebase-memory": {
       "command": "npx",
       "args": ["-y", "codebase-memory-mcp"]
+    },
+    "designmd": {
+      "command": "npx",
+      "args": ["-y", "designmd-mcp"],
+      "env": { "DESIGNMD_API_KEY": "YOUR_DESIGNMD_API_KEY_HERE" }
     }
   }
 }
@@ -590,6 +595,19 @@ if (-not (Test-Path -LiteralPath $McpFile)) {
                 }) -ErrorAction SilentlyContinue
                 $mcpModified = $true
                 Write-Host "[OK] Added codebase-memory to existing mcp.json" -ForegroundColor Cyan
+            }
+        }
+
+        # Ensure designmd is present (design-system search/download via DESIGN.md)
+        if ($mcpContent -notmatch '"designmd"') {
+            if ($mcpObj.mcpServers) {
+                $mcpObj.mcpServers | Add-Member -NotePropertyName "designmd" -NotePropertyValue ([PSCustomObject]@{
+                    command = "npx"
+                    args    = @("-y", "designmd-mcp")
+                    env     = [PSCustomObject]@{ DESIGNMD_API_KEY = "YOUR_DESIGNMD_API_KEY_HERE" }
+                }) -ErrorAction SilentlyContinue
+                $mcpModified = $true
+                Write-Host "[OK] Added designmd to existing mcp.json" -ForegroundColor Cyan
             }
         }
 

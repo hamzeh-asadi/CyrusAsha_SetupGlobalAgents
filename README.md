@@ -261,11 +261,11 @@ The script automatically clones (or updates via `git pull` on subsequent runs) t
 
 ---
 
-## 🔌 MCP Servers Configured in `mcp.json` (8 Servers) / سرورهای MCP پیکربندی‌شده در `mcp.json` (۸ سرور)
+## 🔌 MCP Servers Configured in `mcp.json` (9 Servers) / سرورهای MCP پیکربندی‌شده در `mcp.json` (۹ سرور)
 
-The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with the following 8 useful servers and linked to all agents:
+The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with the following 9 useful servers and linked to all agents:
 
-فایل `C:\Users\<Username>\.agents\mcp.json` به صورت خودکار با ۸ سرور کاربردی زیر ساخته و به تمام ایجنت‌ها لینک می‌شود:
+فایل `C:\Users\<Username>\.agents\mcp.json` به صورت خودکار با ۹ سرور کاربردی زیر ساخته و به تمام ایجنت‌ها لینک می‌شود:
 
 | # | MCP Server | Package / Command | Main Use / کاربرد اصلی |
 |---|:---|:---|:---|
@@ -277,10 +277,13 @@ The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with th
 | 6 | Google Search Console | `@aminforou/mcp-gsc` | Real SEO data analysis, keywords, clicks, and impressions directly from agent chat. |
 | 7 | Playwright | `@playwright/mcp@latest` | Official Microsoft browser automation, End-to-End testing, and live UI accessibility inspection. |
 | 8 | Codebase Memory *(جدید)* | `codebase-memory-mcp` | Local code intelligence & structural knowledge graph for 150+ languages; reduces tokens by up to 99%. |
+| 9 | DESIGNmd *(جدید)* | `designmd-mcp` | Search, browse and download 1,000+ DESIGN.md design systems (colors, typography, tokens) straight into the agent, with no browser and only ~2K tokens of context. |
 
 > **Note:** The `mcp.json` file is created **only once** and your API tokens/keys are **never overwritten** on re-runs. Legacy `@modelcontextprotocol/server-playwright` is automatically upgraded to official `@playwright/mcp@latest`.
 
 > **نکته:** فایل `mcp.json` فقط **یک‌بار** ساخته می‌شود و توکن‌ها/کلیدهای API شما هرگز بازنویسی نمی‌شوند. نسخه قدیمی و منسوخ `@modelcontextprotocol/server-playwright` به صورت خودکار به پکیج رسمی مایکروسافت `@playwright/mcp@latest` ارتقا می‌یابد و باینری‌های کرومیوم برای عملکرد بدون خطای نرم‌افزارها نصب می‌شوند.
+
+> **DESIGNmd API key:** searching and browsing work without a key, but downloading, viewing, uploading or deleting `DESIGN.md` files needs a free key from [designmd.ai/api-keys](https://designmd.ai/api-keys). Replace `YOUR_DESIGNMD_API_KEY_HERE` in `mcp.json` with it. / جست‌وجو و مرور بدون کلید کار می‌کند، اما دانلود، مشاهده، آپلود و حذف فایل‌های `DESIGN.md` نیاز به کلید رایگان دارد.
 
 ### 💻 Fast CLI Installation Commands for MCPs / دستورات نصب سریع سرورهای MCP در ترمینال
 
@@ -303,6 +306,9 @@ claude mcp add --transport http --scope user openseo https://app.openseo.so/mcp
 
 # ۵. سرور GitHub
 claude mcp add github -- npx -y @modelcontextprotocol/server-github
+
+# ۶. سرور DESIGNmd (جست‌وجو و دانلود دیزاین‌سیستم‌های DESIGN.md)
+claude mcp add designmd -e DESIGNMD_API_KEY=dk_your-key-here -- npx -y designmd-mcp
 ```
 
 ---
