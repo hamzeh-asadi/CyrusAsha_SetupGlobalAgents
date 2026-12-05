@@ -16,6 +16,7 @@ jobs:
       - name: Run PSScriptAnalyzer
         shell: pwsh
         run: |
+          Set-PSRepository -Name 'PSGallery' -InstallationPolicy Trusted
           Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
           $results = Invoke-ScriptAnalyzer -Path ./ -Recurse -Severity Error, Warning
           if ($results) {
