@@ -42,13 +42,13 @@ Welcome AI Assistant. You are working on **Global AI Agent Configurator for Wind
 ## 1. Project Overview & Architecture
 
 ### Core Responsibilities
-- Synchronize 48+ curated open-source AI skills, tools, and agent personas into `%USERPROFILE%\.agents`.
+- Synchronize 50 curated open-source AI skill repositories, tools, and agent personas into `%USERPROFILE%\.agents`.
 - Establish zero-storage NTFS Directory Junctions from AI editor home directories (`.cursor`, `.claude`, `.gemini`, `.free-pi`, etc.) to central `.agents`.
 - Provide non-destructive project workspace initializers (`Initialize-AgentWorkspace`) via PowerShell profiles with automated stale-junction repair across OS reinstalls.
 - Enforce unified slash commands (`/CyrusAsha_*`) and active governance files (`SECURITY.md`, `AGENTS.md`, `THREAT-MODEL.md`, `SECURITY-CHECKLIST.md`, `knowledge.md`).
 
 ### File Tree & Responsibilities
-- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator. Configures folders, clones 48+ repositories, creates junctions, installs slash commands, and updates PowerShell profiles.
+- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator. Configures folders, clones 50 repositories, creates junctions, installs slash commands, and updates PowerShell profiles.
 - `CyrusAsha_SetupGlobalAgents.cmd`: One-click Windows CMD launcher. Automatically unblocks script and runs with bypass execution policy.
 - `init-project-files.ps1`: Project-level workspace initializer script providing `Initialize-AgentWorkspace` and aliases (`agents-init`, `ai-init`, `init-agents`, `init-needed-files`).
 - `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (occupies 0 bytes on project drive).

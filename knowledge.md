@@ -36,14 +36,14 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 # Freebuff & Codebuff Knowledge Base: CyrusAsha_SetupGlobalAgents
 
 ## 1. System Knowledge & Purpose
-`CyrusAsha_SetupGlobalAgents` is a unified Windows configuration framework designed to eliminate configuration fragmentation across 20+ AI coding environments. Freebuff and Codebuff open workspaces in project roots, where they inspect local files. This repository bridges project folders to the single global source of truth at `%USERPROFILE%\.agents` and synchronizes 48+ curated open-source repositories.
+`CyrusAsha_SetupGlobalAgents` is a unified Windows configuration framework designed to eliminate configuration fragmentation across 20+ AI coding environments. Freebuff and Codebuff open workspaces in project roots, where they inspect local files. This repository bridges project folders to the single global source of truth at `%USERPROFILE%\.agents` and synchronizes 50 curated open-source repositories.
 
 ---
 
 ## 2. Windows NTFS Junction Deep-Dive & OS Reinstall Recovery
 - **What is a Junction?**: An NTFS Directory Junction is a filesystem reparse point redirecting directory requests to an alternate target on the same machine.
 - **Physical Size**: A Junction in a project directory (`.agents/`) occupies **0 bytes of physical disk storage**.
-- **Explorer Size Calculation**: Windows File Explorer traverses the junction pointer and totals the target directory contents (~480 MB from the 48+ cloned repositories). This does NOT duplicate files or consume extra space on project partitions.
+- **Explorer Size Calculation**: Windows File Explorer traverses the junction pointer and totals the target directory contents (~500 MB from the 50 cloned repositories). This does NOT duplicate files or consume extra space on project partitions.
 - **Safe Unlinking**: Never delete a Junction using `Shift+Delete` or recursive directory deletion. Use CMD `rmdir .agents` to safely remove the reparse point without modifying target files.
 - **Windows OS Reinstall Resilience**: When Windows is reinstalled on `C:`, existing projects on secondary drives (`D:\`, `E:\`) retain old `.agents` reparse points that may point to missing user profiles or have stale SIDs. `Initialize-AgentWorkspace` automatically validates the health and target of `.agents`. If broken, dangling, or pointing to a previous installation, it safely removes the stale junction pointer and re-links it to the current user's `%USERPROFILE%\.agents`.
 
@@ -56,7 +56,7 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 4. **Slash Command Deployment**: Generates both branded (`CyrusAsha_<Name>.md`) and alias (`<name>.md`) files, including `/CyrusAsha_PreLaunch-Security` and `/CyrusAsha_Compress`.
 5. **Lifecycle Hooks**: Sets up `pre-compact.ps1` for conversation compaction.
 6. **MCP Server Setup**: Installs `mcp.json` with 8 standard servers (GitHub, Filesystem, Brave, Supabase, DuckDB, GSC, Playwright [@playwright/mcp@latest with installed Chromium binaries], Codebase-Memory) without overwriting user secrets.
-7. **Ecosystem Repository Sync**: Shallow-clones 48+ open-source repos (including `hallmark`, `impeccable`, `claude-mem`, `claude-plugins-official`, `skills-google`, `vercel-agent-skills`, `imagegen-skills`, `extract-design-system`, `vibe-building-skills`, `elephant-goldfish-model`, canonical `Panniantong/Agent-Reach`, and bundled 41 skills from [300 Claude Skills & Prompts | Notion](https://app.notion.com/p/300-Claude-Skills-Prompts-c357bda2535782d0b81501d86697adf4)) into `$env:TEMP` and extracts skills/rules/agents/commands.
+7. **Ecosystem Repository Sync**: Shallow-clones 50 open-source repos (including `hallmark`, `impeccable`, `claude-mem`, `claude-plugins-official`, `skills-google`, `vercel-agent-skills`, `imagegen-skills`, `extract-design-system`, `vibe-building-skills`, `elephant-goldfish-model`, canonical `Panniantong/Agent-Reach`, and bundled 41 skills from [300 Claude Skills & Prompts | Notion](https://app.notion.com/p/300-Claude-Skills-Prompts-c357bda2535782d0b81501d86697adf4)) into `$env:TEMP` and extracts skills/rules/agents/commands.
 8. **Resource Aggregation**: Scans existing agent installations to aggregate legacy user skills.
 9. **Agent Home Linking**: Connects 20+ AI IDE home folders via Junctions.
 10. **Global Command Registration**: Writes `init-project-files.ps1` and injects wrapper functions into PowerShell `$PROFILE`.

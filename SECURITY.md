@@ -6,7 +6,8 @@ Security updates and patches are actively maintained for the following versions:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 1.0.x   | :white_check_mark: | Active (Current Master Edition) |
+| 1.3.x   | :white_check_mark: | Active (Current Enterprise Edition) |
+| 1.0.x – 1.2.x | :white_check_mark: | Supported |
 | < 1.0.0 | :x:                | Deprecated |
 
 ---

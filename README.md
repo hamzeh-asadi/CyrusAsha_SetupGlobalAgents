@@ -2,7 +2,7 @@
   <img src="assets/CyrusAsha-Banner.png" alt="CyrusAsha - Code. Intelligence. Order" width="350" />
 </div>
 
-# 🚀 Global AI Agent Configurator for Windows (v1.2.0 - Enterprise Edition)
+# 🚀 Global AI Agent Configurator for Windows (v1.3.0 - Enterprise Edition)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows)](https://microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/Shell-PowerShell%205.1%2B%20%7C%207%2B-5391FE?logo=powershell)](https://microsoft.com/powershell)
@@ -145,11 +145,11 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 
 ---
 
-## 📦 Integrated Repositories (48+ Open-Source Tools) / فهرست ۴۸+ مخزن ادغام‌شده
+## 📦 Integrated Repositories (50 Open-Source Tools) / فهرست ۵۰ مخزن ادغام‌شده
 
-The script automatically clones (or updates via `git pull` on subsequent runs) the following 48+ repositories and places their contents into the central `.agents` folder:
+The script automatically clones (or updates via `git pull` on subsequent runs) the following 50 repositories and places their contents into the central `.agents` folder:
 
-این اسکریپت در هنگام اجرا، ۴۸+ مخزن زیر را به صورت خودکار کلون (یا در اجراهای بعدی `git pull` و آپدیت) کرده و محتوای آن‌ها را در پوشه مرکزی `.agents` جای‌گذاری می‌کند:
+این اسکریپت در هنگام اجرا، ۵۰ مخزن زیر را به صورت خودکار کلون (یا در اجراهای بعدی `git pull` و آپدیت) کرده و محتوای آن‌ها را در پوشه مرکزی `.agents` جای‌گذاری می‌کند:
 
 ### 🧩 Frameworks, Harnesses & Multi-Agent Systems / فریم‌ورک‌ها، هارنس‌ها و سیستم‌های چند-ایجنتی
 
@@ -371,7 +371,7 @@ Make sure the following tools are installed on your Windows:
 
 1. **Windows 10 / 11**
 2. **PowerShell** (version 5.1 or 7+)
-3. **Git** (installed and available in system `PATH` for cloning 40 repositories)
+3. **Git** (installed and available in system `PATH` for cloning 50 repositories)
 4. **Node.js (v18+)** (for `npx` command to run MCP servers)
 5. **Python (v3.10+)** (recommended for some skills and scraping/auditing tools)
 
@@ -524,9 +524,20 @@ Close and reopen your coding environments or agent terminals (**Freebuff, Codebu
 
 ### 3. Periodic Ecosystem Update / بروزرسانی دوره‌ای کل اکوسیستم
 
-Whenever you want to update all 40 repositories and skills to the latest GitHub versions, simply run `CyrusAsha_GlobalAgents.ps1` again. The script does not touch your `mcp.json` or tokens; it only `git pull`s and updates the repositories.
+Whenever you want to update all 50 repositories and skills to the latest GitHub versions, simply run `CyrusAsha_GlobalAgents.ps1` again. The script does not touch your `mcp.json` or tokens; it only `git pull`s and updates the repositories.
 
-هر زمان که خواستید تمامی ۴۰ مخزن و اسکیل‌ها به آخرین نسخه گیت‌هاب بروزرسانی شوند، کافی است مجدداً اسکریپت `CyrusAsha_GlobalAgents.ps1` را اجرا کنید. اسکریپت به فایل `mcp.json` و توکن‌های شما دست نمی‌زند و صرفاً مخازن را `git pull` و آپدیت می‌کند.
+هر زمان که خواستید تمامی ۵۰ مخزن و اسکیل‌ها به آخرین نسخه گیت‌هاب بروزرسانی شوند، کافی است مجدداً اسکریپت `CyrusAsha_GlobalAgents.ps1` را اجرا کنید. اسکریپت به فایل `mcp.json` و توکن‌های شما دست نمی‌زند و صرفاً مخازن را `git pull` و آپدیت می‌کند.
+
+---
+
+## 📝 Version History / تاریخچه نسخه‌ها
+
+| Version | Date | Highlights |
+|:---|:---|:---|
+| **1.3.0** | 2026-12-05 | Curated design-skill sync: `hallmark` + `impeccable` via new `Copy-CuratedSkill` (skill files only — no upstream installers/hooks, local files preserved); bundled `dotnet-clean-cqrs-blueprint` skill (v2.3.0); repo count now 50; Pester-free sync tests for Windows PowerShell 5.1 & PowerShell 7 added to CI. |
+| 1.2.0 | 2026-11-10 | `vercel-agent-skills`, `imagegen-skills`, `extract-design-system` integrations (48+ repos). |
+| 1.1.0 | 2026-10-29 | v3 tool directory, `codebase-memory-mcp`, compression protocol. |
+| 1.0.x | — | Initial Enterprise releases. |
 
 ---
 
