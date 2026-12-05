@@ -199,6 +199,8 @@ The script automatically clones (or updates via `git pull` on subsequent runs) t
 
 | Repository | GitHub | Description / کاربرد |
 |:---|:---|:---|
+| `hallmark` | [nutlope/hallmark](https://github.com/nutlope/hallmark) | Theme-based frontend design and anti-slop audits, with accessibility and visual checks. (MIT) |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Frontend design, critique, polish and accessibility playbooks with an optional detector. (Apache-2.0) |
 | `taste-skill` | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill.git) | Enhances agent design taste, art direction selection, credible images, and visual browser testing. |
 | `ui-ux-pro-max-skill` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git) | UI/UX knowledge base including 79 styles, 192 product types, color palettes, and standard typography. |
 | `tastecode` | [vishalx0707/tastecode](https://github.com/vishalx0707/tastecode.git) | Frontend coding quality improvement layer and adherence to aesthetic principles in components. |
@@ -208,6 +210,12 @@ The script automatically clones (or updates via `git pull` on subsequent runs) t
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs.git) | Converts 2D reference images into interactive and animated 3D scenes and models with Three.js. |
 | `imagegen-skills` *(جدید)* | [Leonxlnx/imagegen-skills](https://github.com/Leonxlnx/imagegen-skills.git) | Elite image-first website design-to-code workflow (`image-to-code`, `brandkit`) eliminating repetitive AI UI slop and nested card anti-patterns. |
 | `extract-design-system` *(جدید)* | [arvindrk/extract-design-system](https://github.com/arvindrk/extract-design-system.git) | Reverse-engineers design tokens (colors, typography, spacing, radius, shadows) from public websites into JSON & CSS via Playwright. |
+
+**Hallmark & Impeccable sync:** Setup copies only `skills/hallmark` and the shared `.agents/skills/impeccable` build to `%USERPROFILE%\.agents\skills`. These are skill files, not full upstream installations: hooks, provider-specific commands and subagents are not registered. Existing files with the same names are updated; unrelated local files remain. As with the other synced repos, upstream versions are not pinned; review them before use. Use `/hallmark` or `/impeccable` where supported, or ask the agent to use the skill. Availability and invocation depend on the agent.
+
+Hallmark requires Node 18+ for its scripts; browser rendering additionally requires Chrome and `puppeteer-core` (see its [install instructions](https://github.com/nutlope/hallmark#install)). Impeccable's launcher can download a verified engine binary on first use; its optional detector and hooks require the [upstream installation](https://github.com/pbakaus/impeccable#installation). Setup does not execute either installer or enable hooks. Review third-party code and permissions before running it.
+
+**نصب مهارت‌ها:** فقط فایل‌های مهارت در پوشه مرکزی کپی می‌شوند؛ هوک‌ها و نصب‌کننده‌های اصلی خودکار اجرا نمی‌شوند. فایل‌های هم‌نام به‌روزرسانی و فایل‌های محلی دیگر حفظ می‌شوند. مخازن به نسخه مشخصی قفل نشده‌اند؛ پیش از اجرا کد و دسترسی‌های آن‌ها را بررسی کنید. برای قابلیت‌های اضافی و پیش‌نیازها، راهنمای دو مخزن را ببینید.
 
 ### 🧠 Memory & Context Management / حافظه بلندمدت و مدیریت کانتکست
 

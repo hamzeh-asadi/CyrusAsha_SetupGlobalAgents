@@ -84,6 +84,12 @@
 
 ## ۴. طراحی، UI/UX، دیاگرام و فرانت‌اند (Design, UI/UX, Diagrams & Frontend)
 
+* **`hallmark` ([nutlope/hallmark](https://github.com/nutlope/hallmark)):**
+  * **کاربرد:** طراحی مبتنی بر تم و ممیزی بصری و الگوهای تکراری در فرانت‌اند.
+  * **وضعیت قیمت:** **متن‌باز (MIT)**.
+* **`impeccable` ([pbakaus/impeccable](https://github.com/pbakaus/impeccable)):**
+  * **کاربرد:** طراحی، نقد و بهبود رابط با ابزار اختیاری تشخیص الگوهای نامطلوب.
+  * **وضعیت قیمت:** **متن‌باز (Apache-2.0)**.
 * **`ui-ux-pro-max-skill` (nextlevelbuilder):**
   * **کاربرد:** هوش طراحی جامع برای UI/UX حرفه‌ای شامل ۷۹ استایل، ۱۹۲ نوع محصول، پالت‌های رنگی و فونت‌ها.
   * **وضعیت قیمت:** **رایگان پایه (MIT) / نسخه پریمیوم**.
