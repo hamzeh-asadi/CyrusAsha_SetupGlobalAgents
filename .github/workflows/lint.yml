@@ -28,3 +28,14 @@ jobs:
           } else {
             Write-Host "PSScriptAnalyzer: All checks passed with zero errors or warnings." -ForegroundColor Green
           }
+
+  design-skill-sync:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test curated design skill sync
+        shell: ${{ matrix.shell }}
+        run: ./tests/curated-design-skills.Tests.ps1

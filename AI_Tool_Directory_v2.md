@@ -57,6 +57,8 @@
 
 | نام ابزار / اسکیل | خالق / سازمان | مخزن گیت‌هاب / لینک | کاربرد و ویژگی‌های کلیدی | وضعیت قیمت / لایسنس |
 | :--- | :--- | :--- | :--- | :--- |
+| **`hallmark`** | Nutlope | [nutlope/hallmark](https://github.com/nutlope/hallmark) | طراحی فرانت‌اند مبتنی بر تم و ممیزی الگوهای تکراری و دسترس‌پذیری. | متن‌باز (MIT) |
+| **`impeccable`** | Paul Bakaus | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | راهنمای طراحی، نقد و بهبود رابط؛ دارای ابزار اختیاری تشخیص الگوهای نامطلوب. | متن‌باز (Apache-2.0) |
 | **`ui-ux-pro-max-skill`** | nextlevelbuilder | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git) | پایگاه دانش جامع UI/UX شامل ۷۹ استایل، ۱۹۲ نوع محصول، پالت‌های استاندارد و فونت‌های مدرن. | نسخه پایه رایگان (MIT) |
 | **`taste-skill`** | Leonxlnx | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill.git) | ارتقای سلیقه دیزاین ایجنت‌ها، انتخاب آرت دایرکشن مناسب، تصاویر باورپذیر و تست بصری مرورگر. | رایگان و متن‌باز (MIT) |
 | **`tastecode`** | Vishal Sharma | [vishalx0707/tastecode](https://github.com/vishalx0707/tastecode.git) | بهبود کیفیت کدنویسی فرانت‌اند و رعایت استانداردهای زیبایی‌شناسی و ساختار ماژولار در کامپوننت‌ها. | رایگان و متن‌باز (MIT) |

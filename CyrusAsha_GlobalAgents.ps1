@@ -634,6 +634,38 @@ if (-not (Test-Path $msPlaywrightDir) -or (Get-ChildItem -Path $msPlaywrightDir 
     }
 }
 
+# Copy only the selected skill tree; do not discover provider builds or test fixtures.
+# Merge files without deleting locally added files in the destination.
+function Copy-CuratedSkill {
+    param(
+        [Parameter(Mandatory)][string]$RepositoryPath,
+        [Parameter(Mandatory)][string]$SkillPath,
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$SkillsDirectory
+    )
+    $source = Join-Path $RepositoryPath $SkillPath
+    if (-not (Test-Path -LiteralPath (Join-Path $source "SKILL.md") -PathType Leaf)) {
+        throw "Expected SKILL.md not found in $source"
+    }
+    $source = (Resolve-Path -LiteralPath $source).Path.TrimEnd([char[]]@('\', '/'))
+    $destination = Join-Path $SkillsDirectory $Name
+    New-Item -ItemType Directory -Force -Path $destination -ErrorAction Stop | Out-Null
+    Get-ChildItem -LiteralPath $source -File -Recurse -Force -ErrorAction Stop | ForEach-Object {
+        $relativePath = $_.FullName.Substring($source.Length).TrimStart([char[]]@('\', '/'))
+        $target = Join-Path $destination $relativePath
+        $parent = Split-Path -Parent $target
+        New-Item -ItemType Directory -Force -Path $parent -ErrorAction Stop | Out-Null
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Force -ErrorAction Stop
+    }
+    # Keep repository-level license notices alongside the selected skill.
+    foreach ($notice in @("LICENSE", "NOTICE.md")) {
+        $noticePath = Join-Path $RepositoryPath $notice
+        if ((Test-Path -LiteralPath $noticePath -PathType Leaf) -and -not (Test-Path -LiteralPath (Join-Path $source $notice) -PathType Leaf)) {
+            Copy-Item -LiteralPath $noticePath -Destination (Join-Path $destination $notice) -Force -ErrorAction Stop
+        }
+    }
+}
+
 # ------------------------------------------------------------------------------
 # 8. Sync skill & agent repositories (optional, requires git)
 # ------------------------------------------------------------------------------
@@ -641,6 +673,8 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     Write-Host "`n[FETCH] Downloading and updating skill repositories..." -ForegroundColor Yellow
     $ReposList = @(
         @{ Name = "everything-claude-code";         Url = "https://github.com/WorldFlowAI/everything-claude-code.git" },
+        @{ Name = "hallmark";                       Url = "https://github.com/nutlope/hallmark.git"; SkillPath = "skills/hallmark" },
+        @{ Name = "impeccable";                     Url = "https://github.com/pbakaus/impeccable.git"; SkillPath = ".agents/skills/impeccable" },
         @{ Name = "taste-skill";                    Url = "https://github.com/Leonxlnx/taste-skill.git" },
         @{ Name = "ui-ux-pro-max-skill";            Url = "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git" },
         @{ Name = "tastecode";                      Url = "https://github.com/vishalx0707/tastecode.git" },
@@ -713,14 +747,28 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     )
     foreach ($Repo in $ReposList) {
         $TempRepoDir = Join-Path $env:TEMP $Repo.Name
+        if ($Repo.SkillPath) { $TempRepoDir = Join-Path $env:TEMP ("CyrusAsha-skill-" + $Repo.Name) }
         try {
             if (Test-Path (Join-Path $TempRepoDir ".git")) {
+                if ($Repo.SkillPath) {
+                    $origin = git -C $TempRepoDir remote get-url origin
+                    if ($LASTEXITCODE -ne 0 -or $origin -ne $Repo.Url) { throw "Unexpected git origin in $TempRepoDir; skipped" }
+                }
                 Write-Host "  -> Updating: $($Repo.Name)..." -ForegroundColor Cyan
                 git -C $TempRepoDir pull --quiet
+                if ($Repo.SkillPath -and $LASTEXITCODE -ne 0) { throw "git pull failed with exit code $LASTEXITCODE" }
             } else {
-                if (Test-Path $TempRepoDir) { Remove-Item -Recurse -Force $TempRepoDir }
+                if (Test-Path $TempRepoDir) {
+                    if ($Repo.SkillPath) { throw "Temporary path exists but is not a git checkout: $TempRepoDir" }
+                    Remove-Item -Recurse -Force $TempRepoDir
+                }
                 Write-Host "  -> Cloning: $($Repo.Name)..." -ForegroundColor Cyan
                 git clone --depth 1 --quiet $Repo.Url $TempRepoDir
+                if ($Repo.SkillPath -and $LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
+            }
+            if ($Repo.SkillPath) {
+                Copy-CuratedSkill -RepositoryPath $TempRepoDir -SkillPath $Repo.SkillPath -Name $Repo.Name -SkillsDirectory $SkillsDir
+                continue
             }
             foreach ($sub in @("skills", "rules", "agents", "commands", "hooks")) {
                 $src = Join-Path $TempRepoDir $sub
