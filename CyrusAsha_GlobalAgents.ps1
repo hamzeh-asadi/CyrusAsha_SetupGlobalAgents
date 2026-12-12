@@ -1,7 +1,7 @@
 # ==============================================================================
 # Global AI Agent Configurator for Windows
 # File: CyrusAsha_GlobalAgents.ps1
-# Version: 1.3.0 (Enterprise Multi-Agent & Resilience Edition)
+# Version: 1.3.1 (Enterprise Multi-Agent & Resilience Edition)
 # Central Directory: %USERPROFILE%\.agents
 #
 # Creator / سازنده:
@@ -27,7 +27,7 @@
 # ==============================================================================
 
 $ErrorActionPreference = "Continue"
-$script:Version = "1.3.0"
+$script:Version = "1.3.1"
 $script:StartMarker = "<!-- GLOBAL-AI-AGENTS:START -->"
 $script:EndMarker   = "<!-- GLOBAL-AI-AGENTS:END -->"
 
@@ -743,7 +743,10 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 
         # 11. Design Systems, Image-to-Code & Frontend Extraction (New)
         @{ Name = "imagegen-skills";                Url = "https://github.com/Leonxlnx/imagegen-skills.git" },
-        @{ Name = "extract-design-system";          Url = "https://github.com/arvindrk/extract-design-system.git" }
+        @{ Name = "extract-design-system";          Url = "https://github.com/arvindrk/extract-design-system.git" },
+
+        # 12. Business, Marketing & Positioning Frameworks (New)
+        @{ Name = "wondelai-skills";                Url = "https://github.com/wondelai/skills.git" }
     )
     foreach ($Repo in $ReposList) {
         $TempRepoDir = Join-Path $env:TEMP $Repo.Name

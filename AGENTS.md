@@ -1,4 +1,4 @@
-<!-- GLOBAL-AI-AGENTS:START -->
+﻿<!-- GLOBAL-AI-AGENTS:START -->
 # Global AI Agent Knowledge & Orchestration Index
 
 CRITICAL INSTRUCTION FOR ALL AI CODING AGENTS
@@ -42,13 +42,13 @@ Welcome AI Assistant. You are working on **Global AI Agent Configurator for Wind
 ## 1. Project Overview & Architecture
 
 ### Core Responsibilities
-- Synchronize 50 curated open-source AI skill repositories, tools, and agent personas into `%USERPROFILE%\.agents`.
+- Synchronize 51 curated open-source AI skill repositories, tools, and agent personas into `%USERPROFILE%\.agents`.
 - Establish zero-storage NTFS Directory Junctions from AI editor home directories (`.cursor`, `.claude`, `.gemini`, `.free-pi`, etc.) to central `.agents`.
 - Provide non-destructive project workspace initializers (`Initialize-AgentWorkspace`) via PowerShell profiles with automated stale-junction repair across OS reinstalls.
 - Enforce unified slash commands (`/CyrusAsha_*`) and active governance files (`SECURITY.md`, `AGENTS.md`, `THREAT-MODEL.md`, `SECURITY-CHECKLIST.md`, `knowledge.md`).
 
 ### File Tree & Responsibilities
-- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator. Configures folders, clones 50 repositories, creates junctions, installs slash commands, and updates PowerShell profiles.
+- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator. Configures folders, clones 51 repositories, creates junctions, installs slash commands, and updates PowerShell profiles.
 - `CyrusAsha_SetupGlobalAgents.cmd`: One-click Windows CMD launcher. Automatically unblocks script and runs with bypass execution policy.
 - `init-project-files.ps1`: Project-level workspace initializer script providing `Initialize-AgentWorkspace` and aliases (`agents-init`, `ai-init`, `init-agents`, `init-needed-files`).
 - `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (occupies 0 bytes on project drive).
@@ -58,7 +58,7 @@ Welcome AI Assistant. You are working on **Global AI Agent Configurator for Wind
 - `CONTRIBUTING.md`: Guidelines for community contributions.
 - `LICENSE`: Open-source MIT License.
 - `.env.example`: Safe configuration template for MCP API tokens.
-- `AI_Tool_Directory_v2.md`: Comprehensive reference directory of all 54+ tools, skills, and agents.
+- `AI_Tool_Directory_v3.md`: Comprehensive reference directory of all 51+ tools, skills, and agents.
 
 ---
 
