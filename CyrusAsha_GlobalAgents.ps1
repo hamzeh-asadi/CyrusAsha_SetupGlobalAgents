@@ -647,7 +647,8 @@ function Copy-CuratedSkill {
     if (-not (Test-Path -LiteralPath (Join-Path $source "SKILL.md") -PathType Leaf)) {
         throw "Expected SKILL.md not found in $source"
     }
-    $source = (Resolve-Path -LiteralPath $source).Path.TrimEnd([char[]]@('\', '/'))
+    # Use Get-Item (not Resolve-Path): Get-Item returns the long Windows path, while Resolve-Path may return the 8.3 short path (e.g. CYRUSA~1). Mixing the two broke the relative-path math and copied files into a stray 'e' folder.
+    $source = (Get-Item -LiteralPath $source).FullName.TrimEnd([char[]]@('\', '/'))
     $destination = Join-Path $SkillsDirectory $Name
     New-Item -ItemType Directory -Force -Path $destination -ErrorAction Stop | Out-Null
     Get-ChildItem -LiteralPath $source -File -Recurse -Force -ErrorAction Stop | ForEach-Object {
@@ -762,8 +763,11 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
                 if ($Repo.SkillPath -and $LASTEXITCODE -ne 0) { throw "git pull failed with exit code $LASTEXITCODE" }
             } else {
                 if (Test-Path $TempRepoDir) {
-                    if ($Repo.SkillPath) { throw "Temporary path exists but is not a git checkout: $TempRepoDir" }
-                    Remove-Item -Recurse -Force $TempRepoDir
+                    # A previous clone stopped early (network drop, closed window) and left a folder without .git.
+                    # Remove this script-owned temporary folder so the clone can run again.
+                    Write-Host "  -> Removing stale temporary folder: $TempRepoDir" -ForegroundColor DarkYellow
+                    Remove-Item -Recurse -Force $TempRepoDir -ErrorAction SilentlyContinue
+                    if (Test-Path $TempRepoDir) { throw "Cannot remove stale temporary folder: $TempRepoDir" }
                 }
                 Write-Host "  -> Cloning: $($Repo.Name)..." -ForegroundColor Cyan
                 git clone --depth 1 --quiet $Repo.Url $TempRepoDir
