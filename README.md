@@ -2,7 +2,7 @@
   <img src="assets/CyrusAsha-Banner.png" alt="CyrusAsha - Code. Intelligence. Order" width="350" />
 </div>
 
-# 🚀 Global AI Agent Configurator for Windows (v1.3.1 - Enterprise Edition)
+# 🚀 Global AI Agent Configurator for Windows (v1.4.0 - Multi-Drive Discovery Edition)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows)](https://microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/Shell-PowerShell%205.1%2B%20%7C%207%2B-5391FE?logo=powershell)](https://microsoft.com/powershell)
@@ -142,6 +142,39 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 | **Goose** | `C:\Users\<Username>\.goose` | ✅ کامل |
 | **Aider** | `C:\Users\<Username>\.aider` | ✅ کامل |
 | **Codeium** | `%APPDATA%\Codeium\Windsurf` | ✅ کامل |
+
+---
+
+## 💾 Multi-Drive Discovery & Zero-Duplication (v1.4.0) / کشف چنددرایو و حذف فضای تکراری
+
+> **Problem:** If your `C:` drive is full and you moved all agents to another drive (`D:`, `E:`, ...), the old version only looked under `C:\Users\<Username>\` and could not coordinate them. New agents appear every day, so a hardcoded list is never enough.
+>
+> **مشکل:** اگر درایو `C:` پر شده و همه Agentها را به درایو دیگری (`D:`، `E:` و ...) منتقل کرده باشید، نسخه قبلی فقط زیر `C:\Users\<Username>\` را می‌گشت و نمی‌توانست آن‌ها را هماهنگ کند. هر روز Agent جدید می‌آید، پس فهرست ثابت کافی نیست.
+
+**How v1.4.0 fixes it (same method as `CyrusAsha_UniversalRTL`'s Electron-app detection):**
+
+1. **Marker-based discovery on EVERY fixed drive** — an agent home is any folder containing markers (`skills/`, `rules/`, `agents/`, `commands/`, `hooks/`, `mcp.json`, `AGENTS.md`, ...). The script scans every drive 2 levels deep, `Users\<name>\` profiles, AppData, the registry uninstall keys, and extra roots from `$env:CYRUSAHA_SCAN_ROOTS` (like UniversalRTL's `RTL_UNIVERSAL_SCAN_ROOTS`). Results are deduped by resolved path and written to `<central>\agents-manifest.json`. **Tomorrow's new agent is found automatically — no list to update.**
+2. **Central store on the drive with space** — resolved by priority: `$env:GLOBAL_AGENTS_ROOT` → existing central found on any drive → freest drive when the profile drive is nearly full → classic `%USERPROFILE%\.agents`. The old `C:` copy is migrated and replaced by a **0-byte junction**, so old paths keep working.
+3. **Zero extra space** — collect *migrates* (copy → SHA-256 verify → replace source with a junction, or a directory symlink when crossing volumes) instead of duplicating; repo clones live in `<central>\.cache\repos` instead of `%TEMP%` on `C:`; Playwright browsers go to `<central>\.cache\ms-playwright`; identical files are never rewritten; `.git` internals are never copied into the central tree. Cross-volume symlinks may require Developer Mode or an elevated shell on Windows; if creation is denied, the original data is retained and migration is skipped.
+
+**Quick commands:**
+
+```powershell
+# Just discover and list (no changes):
+.\CyrusAsha_GlobalAgents.ps1 -ListAgents
+
+# Force the central store onto a drive with space:
+$env:GLOBAL_AGENTS_ROOT = 'D:\Agents\.agents'
+.\CyrusAsha_GlobalAgents.ps1
+
+# Portable installs on other drives:
+$env:CYRUSAHA_SCAN_ROOTS = 'E:\Portable;F:\AI'
+.\CyrusAsha_GlobalAgents.ps1
+
+# Skip the 50+ repo clones / drop the clone cache to reclaim space:
+.\CyrusAsha_GlobalAgents.ps1 -SkipRepoSync
+.\CyrusAsha_GlobalAgents.ps1 -CleanupCache
+```
 
 ---
 
@@ -542,6 +575,7 @@ Whenever you want to update all 51 repositories and skills to the latest GitHub 
 
 | Version | Date | Highlights |
 |:---|:---|:---|
+| **1.4.0** | 2026-12-14 | Multi-drive discovery (UniversalRTL-style marker scan on every fixed drive + registry + `CYRUSAHA_SCAN_ROOTS`); central store auto-relocates to the drive with space (`GLOBAL_AGENTS_ROOT`); collect now migrates to junctions (zero duplicates); repo clones + Playwright browsers moved off `C:` into `<central>\.cache`; `-ListAgents` / `-SkipRepoSync` / `-CleanupCache` / `-NoMigrate` switches; `agents-manifest.json`; multi-drive tests in CI. |
 | **1.3.1** | 2026-12-12 | Added `wondelai/skills` (66 book-based marketing, sales, product, UX and architecture skills + 14 guided journeys) as repository #51; README, tool directory and agent knowledge counts updated to 51. |
 | **1.3.0** | 2026-12-05 | Curated design-skill sync: `hallmark` + `impeccable` via new `Copy-CuratedSkill` (skill files only — no upstream installers/hooks, local files preserved); bundled `dotnet-clean-cqrs-blueprint` skill (v2.3.0); repo count now 50; Pester-free sync tests for Windows PowerShell 5.1 & PowerShell 7 added to CI. |
 | 1.2.0 | 2026-11-10 | `vercel-agent-skills`, `imagegen-skills`, `extract-design-system` integrations (48+ repos). |

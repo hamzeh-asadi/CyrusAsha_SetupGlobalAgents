@@ -1,14 +1,15 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Create or update AI-agent files in a project. Never deletes existing content.
 
 .DESCRIPTION
     Desktop apps (Freebuff, Codebuff) and many CLIs (Codex, Claude Code, Gemini,
-    Cursor, Copilot) do not read %USERPROFILE%\.agents when you open a folder from
+    Cursor, Copilot) do not read the central .agents when you open a folder from
     the GUI. They read files in the project root. This command:
 
-      1. Junctions  <project>\.agents  ->  %USERPROFILE%\.agents   (if missing)
+      1. Junctions  <project>\.agents  ->  central .agents on ANY drive   (if missing)
+         (resolved via GLOBAL_AGENTS_ROOT / junction target / %USERPROFILE%\.agents)
       2. Creates or UPDATES AGENTS.md, knowledge.md, CLAUDE.md, GEMINI.md
          using a marked block. Anything you wrote outside that block is kept.
       3. Points every agent at .agents/rules, .agents/skills, .agents/mcp.json
@@ -56,10 +57,23 @@ function Initialize-AgentWorkspace {
         return
     }
 
-    $CentralDir = Join-Path $env:USERPROFILE '.agents'
+    # Resolve central on ANY drive: env override -> junction target -> classic path
+    $CentralDir = $null
+    if ($env:GLOBAL_AGENTS_ROOT) { $CentralDir = $env:GLOBAL_AGENTS_ROOT }
+    elseif ($env:CYRUSAHA_CENTRAL_ROOT) { $CentralDir = $env:CYRUSAHA_CENTRAL_ROOT }
+    else {
+        $DefaultCentral = Join-Path $env:USERPROFILE '.agents'
+        $DefaultItem = Get-Item -LiteralPath $DefaultCentral -Force -ErrorAction SilentlyContinue
+        if ($DefaultItem -and [bool]($DefaultItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            $DefaultTarget = $DefaultItem.Target
+            if ($DefaultTarget -is [array]) { $DefaultTarget = $DefaultTarget[0] }
+            if ($DefaultTarget -and (Test-Path -LiteralPath $DefaultTarget)) { $CentralDir = $DefaultTarget }
+        }
+        if (-not $CentralDir) { $CentralDir = $DefaultCentral }
+    }
     if (-not (Test-Path -LiteralPath $CentralDir)) {
         Write-Host ('[ERROR] Central directory missing: ' + $CentralDir) -ForegroundColor Red
-        Write-Host '        Run setup-global-agents.ps1 first.' -ForegroundColor Red
+        Write-Host '        Run CyrusAsha_GlobalAgents.ps1 first (or set GLOBAL_AGENTS_ROOT).' -ForegroundColor Red
         return
     }
 
@@ -84,7 +98,7 @@ function Initialize-AgentWorkspace {
             'This workspace is connected to the central AI agent directory:',
             '',
             '- **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)',
-            '- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)',
+            ('- **User path:** `' + $CentralDir + '`  (classic `%USERPROFILE%\.agents` is a junction to it)'),
             '',
             'Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder',
             'when a project is opened via Open Folder. They DO read files in the project root.',
@@ -125,15 +139,15 @@ function Initialize-AgentWorkspace {
         if ($isConfigurator) {
             return @(
                 '',
-                ('# ðŸ¤– Project Operating Guide: ' + $projName),
+                ('# 🤖 Project Operating Guide: ' + $projName),
                 '',
-                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `%USERPROFILE%\.agents`.'),
+                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `' + $CentralDir + '` (any drive).'),
                 '',
                 '## 1. Project Architecture & Components',
                 '- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator (Junctions, repo sync, slash commands, profile hooks).',
                 '- `CyrusAsha_SetupGlobalAgents.cmd`: Bootstrap launcher with execution policy bypass.',
                 '- `init-project-files.ps1`: Workspace initializer command (`Initialize-AgentWorkspace`).',
-                '- `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (0 bytes physical disk storage).',
+                ('- `.agents/`: NTFS Directory Junction pointing to `' + $CentralDir + '` (0 bytes physical disk storage).'),
                 '- Governance Files: `SECURITY.md`, `SECURITY-CHECKLIST.md`, `THREAT-MODEL.md`, `CONTRIBUTING.md`, `.env.example`.',
                 '',
                 '## 2. Agent Operating Guidelines',
@@ -153,14 +167,14 @@ function Initialize-AgentWorkspace {
 
         return @(
             '',
-            ('# ðŸ¤– Project Operating Guide: ' + $projName),
+            ('# 🤖 Project Operating Guide: ' + $projName),
             '',
             ('Welcome AI Assistant. You are working on **' + $projName + '** (' + $stackDesc + ').'),
             '',
             '## 1. Project Overview & Architecture',
             ('- Workspace Path: `' + $TargetProjectPath + '`'),
             ('- Primary Stack: ' + $stackDesc),
-            '- Central AI Config: Linked via `.agents/` to `%USERPROFILE%\.agents`.',
+            ('- Central AI Config: Linked via `.agents/` to `' + $CentralDir + '`.')
             '',
             '## 2. Operating Guidelines for AI Agents',
             '- **Rule Compliance**: Enforce all project rules in `.agents/rules/` before modifying code.',

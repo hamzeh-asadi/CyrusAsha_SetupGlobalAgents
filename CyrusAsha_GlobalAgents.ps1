@@ -1,50 +1,481 @@
 # ==============================================================================
 # Global AI Agent Configurator for Windows
 # File: CyrusAsha_GlobalAgents.ps1
-# Version: 1.3.1 (Enterprise Multi-Agent & Resilience Edition)
-# Central Directory: %USERPROFILE%\.agents
+# Version: 1.4.0 (Multi-Drive Discovery & Zero-Duplication Edition)
+# Central Directory: resolved by Get-CentralRoot (env override -> existing
+#   central on ANY drive -> freest drive -> %USERPROFILE%\.agents)
 #
 # Creator / سازنده:
 #   https://github.com/hamzeh-asadi
 #   https://t.me/Asadi_hamzeh
 #
 # What this script does:
-#   1. Builds/updates ~/.agents with skills, rules, agents, commands, hooks, mcp.json
-#   2. Collects resources from all installed AI agents into central .agents folder
-#   3. Links central .agents into known AI agent home directories (Freebuff, Codebuff,
+#   1. Builds/updates the central .agents with skills, rules, agents, commands, hooks, mcp.json
+#   2. DISCOVERS every installed AI agent on ANY drive (marker-based scan, like
+#      CyrusAsha_UniversalRTL's Electron-app detection) instead of assuming C: only.
+#      New agents installed tomorrow are found automatically - no list to update.
+#   3. Collects resources from discovered agents into the central folder and
+#      REPLACES each source folder with a junction (migrate, not copy), so no
+#      duplicate bytes remain on any drive.
+#   4. Links the central tree into every discovered agent home (Freebuff, Codebuff,
 #      Codex, Claude Code, Gemini, Cursor, Copilot, Windsurf, Cline, Roo, Continue,
 #      Trae, Junie, Amazon Q, OpenCode, Hermes, Antigravity, Free-Pi CLI, etc.)
-#   4. Installs a global PowerShell command:
+#   5. Installs a global PowerShell command:
 #        Initialize-AgentWorkspace  (aliases: agents-init, ai-init, init-agents,
 #                                    init-needed-files, Init-NeededFiles)
-#   5. Automatically validates and repairs broken or dangling junctions across drives
+#   6. Automatically validates and repairs broken or dangling junctions across drives
 #      even after clean Windows reinstalls
-#   6. Updates project-level instruction files using a NON-DESTRUCTIVE managed block,
+#   7. Updates project-level instruction files using a NON-DESTRUCTIVE managed block,
 #      ensuring knowledge.md is continuously checked and synchronized across all agents
-#   7. All slash commands use CyrusAsha_ prefix (e.g., /CyrusAsha_Auto)
+#   8. All slash commands use CyrusAsha_ prefix (e.g., /CyrusAsha_Auto)
 #
 # Run ONCE as Administrator (first run). Re-running is always safe and idempotent.
+#
+# Multi-drive usage (agents moved off C: because C: is full):
+#   - Set $env:GLOBAL_AGENTS_ROOT = 'D:\Agents\.agents'  (explicit central)
+#   - Or just run it: the script finds your existing central on any drive,
+#     discovers agents on every drive, and keeps everything on the drive
+#     that has space. Old C: paths become junctions (0 bytes).
+#   - Extra scan roots (portable installs): $env:CYRUSAHA_SCAN_ROOTS = 'E:\Portable;F:\AI'
 # ==============================================================================
 
+param(
+    [string]$CentralRoot,
+    [string]$ScanRoots,
+    [switch]$CleanupCache,
+    [switch]$NoMigrate,
+    [switch]$ListAgents,
+    [switch]$SkipRepoSync
+)
+
 $ErrorActionPreference = "Continue"
-$script:Version = "1.3.1"
+$script:Version = "1.4.0"
 $script:StartMarker = "<!-- GLOBAL-AI-AGENTS:START -->"
 $script:EndMarker   = "<!-- GLOBAL-AI-AGENTS:END -->"
 
 Write-Host "[START] Global AI Agent Configurator v$script:Version" -ForegroundColor Green
 
 # ------------------------------------------------------------------------------
-# 1. Central directories
+# 1. Multi-drive discovery (port of CyrusAsha_UniversalRTL's detectApps method)
 # ------------------------------------------------------------------------------
-$CentralDir  = Join-Path $env:USERPROFILE ".agents"
+# UniversalRTL finds Electron apps wherever they are installed by scanning
+# standard roots 2 levels deep, checking for a marker file (resources/app.asar),
+# deduping by resolved path, and accepting extra roots from an env var.
+# This section does the same for AI agent homes:
+#   - marker  = skills/ rules/ agents/ commands/ hooks/ mcp.json AGENTS.md ...
+#   - roots   = every fixed drive + profile/AppData + env scan roots + registry
+#   - dedup   = resolved lowercase path (a Set, like UniversalRTL's `seen`)
+# No hardcoded "C:" assumption remains: if you moved agents to D:/E: because
+# C: is full, they are still found, and the central store lives on the drive
+# that has space (old C: paths become 0-byte junctions).
+
+function Get-FixedDrives {
+    $drives = @()
+    try {
+        $psDrives = Get-PSDrive -PSProvider FileSystem -ErrorAction Stop | Where-Object { $_.Root -match '^[A-Za-z]:\\$' }
+        foreach ($d in $psDrives) {
+            $free = $d.Free
+            $total = $d.Used + $d.Free
+            if ($null -eq $free) { $free = 0 }
+            if ($null -eq $total) { $total = 0 }
+            $drives += @{ Root = $d.Root; Free = [long]$free; Total = [long]$total }
+        }
+    } catch { }
+    if ($drives.Count -eq 0) {
+        try {
+            $vols = Get-Volume -ErrorAction Stop | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' }
+            foreach ($v in $vols) {
+                $drives += @{ Root = ($v.DriveLetter.ToString() + ':\'); Free = [long]$v.SizeRemaining; Total = [long]$v.Size }
+            }
+        } catch { }
+    }
+    if ($drives.Count -eq 0 -and $env:USERPROFILE) {
+        $root = $env:USERPROFILE.Substring(0, 3)
+        $drives += @{ Root = $root; Free = 0; Total = 0 }
+    }
+    return ,$drives
+}
+
+function Test-CentralMarker {
+    param([Parameter(Mandatory)][string]$Path)
+    foreach ($m in @("skills", "rules", "agents", "mcp.json", "agents-manifest.json")) {
+        if (Test-Path -LiteralPath (Join-Path $Path $m)) { return $true }
+    }
+    return $false
+}
+
+function Find-ExistingCentral {
+    param([array]$Drives = @())
+    if ($Drives.Count -eq 0) { $Drives = Get-FixedDrives }
+    # Prefer the classic profile location first (backward compatibility),
+    # then every other fixed drive. A junction target counts as the central.
+    $candidates = @()
+    if ($env:USERPROFILE) { $candidates += Join-Path $env:USERPROFILE ".agents" }
+    foreach ($d in $Drives) {
+        $candidates += Join-Path $d.Root ".agents"
+        if ($env:USERNAME) { $candidates += Join-Path (Join-Path (Join-Path $d.Root "Users") $env:USERNAME) ".agents" }
+        $candidates += Join-Path (Join-Path $d.Root "Agents") ".agents"
+    }
+    $seen = @{}
+    foreach ($candidate in $candidates) {
+        if (-not $candidate) { continue }
+        $key = $candidate.ToLowerInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        if (-not (Test-Path -LiteralPath $candidate)) { continue }
+        $item = Get-Item -LiteralPath $candidate -Force -ErrorAction SilentlyContinue
+        if ($item -and [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            $target = $item.Target
+            if ($target -is [array]) { $target = $target[0] }
+            if ($target -and (Test-Path -LiteralPath $target) -and (Test-CentralMarker -Path $target)) {
+                return $target
+            }
+            continue
+        }
+        if (Test-CentralMarker -Path $candidate) { return $candidate }
+    }
+    return $null
+}
+
+function Get-CentralRoot {
+    param([string]$ExplicitRoot)
+    # Priority (mirrors UniversalRTL candidateRoots): explicit override first,
+    # then an existing central found on ANY drive, then the freest drive when
+    # the profile drive is nearly full, then the classic profile location.
+    if ($ExplicitRoot) { return $ExplicitRoot }
+    if ($env:GLOBAL_AGENTS_ROOT) { return $env:GLOBAL_AGENTS_ROOT }
+    if ($env:CYRUSAHA_CENTRAL_ROOT) { return $env:CYRUSAHA_CENTRAL_ROOT }
+    $existing = Find-ExistingCentral
+    if ($existing) { return $existing }
+    $drives = Get-FixedDrives
+    if ($drives.Count -gt 1 -and $env:USERPROFILE -and $env:USERPROFILE.Length -ge 3) {
+        $profileRoot = $env:USERPROFILE.Substring(0, 3)
+        $profileDrive = $drives | Where-Object { $_.Root -eq $profileRoot } | Select-Object -First 1
+        if ($profileDrive) {
+            $lowFree = $profileDrive.Free -lt 2GB
+            $lowPct = $false
+            if ($profileDrive.Total -gt 0) {
+                $lowPct = ([double]$profileDrive.Free / [double]$profileDrive.Total) -lt 0.05
+            }
+            if ($lowFree -or $lowPct) {
+                $freest = $drives | Sort-Object Free -Descending | Select-Object -First 1
+                if ($freest -and $freest.Root -ne $profileRoot) {
+                    Write-Host ("[CENTRAL] Profile drive " + $profileRoot + " is nearly full; using freest drive " + $freest.Root) -ForegroundColor Yellow
+                    return Join-Path $freest.Root ".agents"
+                }
+            }
+        }
+    }
+    return Join-Path $env:USERPROFILE ".agents"
+}
+
+function Get-KnownAgentDirNames {
+    return @(
+        ".freebuff", ".codebuff", ".claude", ".cursor", ".codex", ".gemini",
+        ".windsurf", ".cline", ".roo", ".continue", ".amazonq", ".trae",
+        ".hermes", ".antigravity", ".free-pi", ".pi", ".copilot", ".goose",
+        ".aider", ".junie", ".codeium", ".opencode",
+        ".config\opencode", ".config\codex", ".config\gemini",
+        ".gemini\antigravity", ".free-pi\agent", ".pi\agent"
+    )
+}
+
+function Get-KnownAgentLeafNames {
+    return @(
+        ".freebuff", ".codebuff", ".claude", ".cursor", ".codex", ".gemini",
+        ".windsurf", ".cline", ".roo", ".continue", ".amazonq", ".trae",
+        ".hermes", ".antigravity", ".free-pi", ".pi", ".copilot", ".goose",
+        ".aider", ".junie", ".codeium", ".opencode", "opencode", "codex", "gemini"
+    )
+}
+
+function Test-AgentHomeMarker {
+    param([Parameter(Mandatory)][string]$Path)
+    $found = @()
+    foreach ($m in @("skills", "rules", "agents", "commands", "hooks", "mcp.json", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "CODEX.md", "knowledge.md", ".cursorrules", ".clinerules", ".windsurfrules")) {
+        if (Test-Path -LiteralPath (Join-Path $Path $m)) { $found += $m }
+    }
+    return @{ Score = $found.Count; Markers = $found }
+}
+
+function Get-ExtraScanRoots {
+    param([string]$Explicit)
+    $raw = ""
+    if ($Explicit) { $raw = $Explicit }
+    elseif ($env:CYRUSAHA_SCAN_ROOTS) { $raw = $env:CYRUSAHA_SCAN_ROOTS }
+    elseif ($env:GLOBAL_AGENTS_SCAN_ROOTS) { $raw = $env:GLOBAL_AGENTS_SCAN_ROOTS }
+    if (-not $raw) { return @() }
+    return ,@($raw -split [regex]::Escape([string][System.IO.Path]::PathSeparator) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
+function Get-AgentHomes {
+    param(
+        [string[]]$ExtraRoots = @(),
+        [string]$CentralDir = "",
+        [array]$Drives = @()
+    )
+    if ($Drives.Count -eq 0) { $Drives = Get-FixedDrives }
+    $byPath = @{}
+    $centralKey = ""
+    if ($CentralDir) { $centralKey = $CentralDir.ToLowerInvariant() }
+    $add = {
+        param([string]$Name, [string]$Path, [string]$Source)
+        if (-not $Path) { return }
+        $resolved = $null
+        try { $resolved = (Get-Item -LiteralPath $Path -Force -ErrorAction Stop).FullName } catch { return }
+        $key = $resolved.ToLowerInvariant()
+        if ($key -eq $centralKey) { return }
+        if ($byPath.ContainsKey($key)) { return }
+        $marker = Test-AgentHomeMarker -Path $resolved
+        $byPath[$key] = @{ Name = $Name; Path = $resolved; Source = $Source; Score = $marker.Score; Markers = $marker.Markers }
+    }
+    $knownNames = Get-KnownAgentDirNames
+    $knownLeaves = Get-KnownAgentLeafNames
+    $skipLeaves = @("windows", "program files", "program files (x86)", "programdata", "system volume information", ".git", "node_modules", ".agents", ".cache")
+    # A. Classic profile + AppData locations (backward compatibility)
+    if ($env:USERPROFILE) {
+        foreach ($rel in $knownNames) { & $add (Split-Path -Leaf $rel) (Join-Path $env:USERPROFILE $rel) "profile" }
+    }
+    foreach ($base in @($env:APPDATA, $env:LOCALAPPDATA)) {
+        if (-not $base) { continue }
+        foreach ($rel in @("freebuff", "Freebuff", "codebuff", "Cursor", "Codeium\Windsurf", "Programs\freebuff")) {
+            & $add (Split-Path -Leaf $rel) (Join-Path $base $rel) "appdata"
+        }
+    }
+    # B. Every drive: Users\<username>\... and Users\*\... (moved profiles)
+    $username = ""
+    if ($env:USERNAME) { $username = $env:USERNAME }
+    foreach ($d in $Drives) {
+        $usersRoot = Join-Path $d.Root "Users"
+        if (-not (Test-Path -LiteralPath $usersRoot)) { continue }
+        if ($username) {
+            $profileRoot = Join-Path $usersRoot $username
+            foreach ($rel in $knownNames) { & $add (Split-Path -Leaf $rel) (Join-Path $profileRoot $rel) "drive-profile" }
+        }
+        $userDirs = Get-ChildItem -LiteralPath $usersRoot -Directory -Force -ErrorAction SilentlyContinue
+        foreach ($ud in $userDirs) {
+            foreach ($rel in $knownNames) { & $add (Split-Path -Leaf $rel) (Join-Path $ud.FullName $rel) "drive-users" }
+        }
+    }
+    # C. Drive-root 2-level scan (like UniversalRTL findWindowsApps/scanForApps):
+    #    known leaf names first, then generic marker scan for future agents.
+    foreach ($d in $Drives) {
+        $level = Get-ChildItem -LiteralPath $d.Root -Directory -Depth 1 -Force -ErrorAction SilentlyContinue
+        foreach ($dir in $level) {
+            $leaf = $dir.Name
+            if ($skipLeaves -contains $leaf.ToLowerInvariant()) { continue }
+            if ($knownLeaves -contains $leaf) {
+                & $add $leaf $dir.FullName "drive-scan"
+            } else {
+                $marker = Test-AgentHomeMarker -Path $dir.FullName
+                if ($marker.Score -ge 2) { & $add $leaf $dir.FullName "marker-scan" }
+            }
+        }
+    }
+    # D. Extra roots from env/param (portable installs), 2 levels deep
+    foreach ($extra in $ExtraRoots) {
+        if (-not (Test-Path -LiteralPath $extra)) { continue }
+        $extraMarker = Test-AgentHomeMarker -Path $extra
+        if ($extraMarker.Score -ge 1) { & $add (Split-Path -Leaf $extra) $extra "extra-root" }
+        $level = Get-ChildItem -LiteralPath $extra -Directory -Depth 1 -Force -ErrorAction SilentlyContinue
+        foreach ($dir in $level) {
+            $leaf = $dir.Name
+            if ($skipLeaves -contains $leaf.ToLowerInvariant()) { continue }
+            if ($knownLeaves -contains $leaf) {
+                & $add $leaf $dir.FullName "extra-root"
+            } else {
+                $marker = Test-AgentHomeMarker -Path $dir.FullName
+                if ($marker.Score -ge 2) { & $add $leaf $dir.FullName "extra-root" }
+            }
+        }
+    }
+    # E. Registry uninstall keys (best effort; finds agents installed anywhere)
+    $agentNameRe = 'Claude|Cursor|Codex|Gemini|Windsurf|Cline|Roo|Continue|Copilot|Freebuff|Codebuff|Hermes|Antigravity|OpenCode|Goose|Aider|Trae|Junie|Amazon Q'
+    foreach ($regRoot in @("HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall", "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall", "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")) {
+        try {
+            $keys = Get-ChildItem -LiteralPath $regRoot -ErrorAction Stop
+            foreach ($k in $keys) {
+                try {
+                    $props = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction Stop
+                    if ($props.DisplayName -and $props.InstallLocation -and (Test-Path -LiteralPath $props.InstallLocation)) {
+                        if ($props.DisplayName -match $agentNameRe) { & $add $props.DisplayName $props.InstallLocation "registry" }
+                    }
+                } catch { }
+            }
+        } catch { }
+    }
+    return ,@($byPath.Values | Sort-Object Name)
+}
+
+function Write-AgentsManifest {
+    param(
+        [Parameter(Mandatory)][string]$CentralDir,
+        [Parameter(Mandatory)][array]$Homes
+    )
+    $manifestPath = Join-Path $CentralDir "agents-manifest.json"
+    $entries = @()
+    foreach ($h in $Homes) {
+        $entries += [PSCustomObject]@{
+            name = $h.Name
+            path = $h.Path
+            source = $h.Source
+            markers = @($h.Markers)
+            score = $h.Score
+        }
+    }
+    $manifest = [PSCustomObject]@{
+        version = $script:Version
+        central = $CentralDir
+        generatedAt = (Get-Date).ToString("o")
+        count = $entries.Count
+        agents = $entries
+    }
+    $manifest | ConvertTo-Json -Depth 6 | Set-Content -Path $manifestPath -Encoding UTF8 -Force
+    return $manifestPath
+}
+
+function Copy-IfNewer {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
+    if (Test-Path -LiteralPath $Destination -PathType Leaf) {
+        try {
+            $s = Get-Item -LiteralPath $Source -Force -ErrorAction Stop
+            $d = Get-Item -LiteralPath $Destination -Force -ErrorAction Stop
+            if ($d.Length -eq $s.Length -and $d.LastWriteTime -ge $s.LastWriteTime) { return $false }
+        } catch { }
+    }
+    $parent = Split-Path -Parent $Destination
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+    Copy-Item -LiteralPath $Source -Destination $Destination -Force -ErrorAction Stop
+    return $true
+}
+
+function Merge-Directory {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
+    # Merge a tree without rewriting identical files (length + mtime check)
+    # and without copying .git internals (saves gigabytes across 50+ repos).
+    if (-not (Test-Path -LiteralPath $Source)) { return }
+    if (-not (Test-Path -LiteralPath $Destination)) { New-Item -ItemType Directory -Force -Path $Destination | Out-Null }
+    $sourceFull = (Get-Item -LiteralPath $Source).FullName.TrimEnd([char[]]@('\', '/'))
+    Get-ChildItem -LiteralPath $Source -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        $rel = $_.FullName.Substring($sourceFull.Length).TrimStart([char[]]@('\', '/'))
+        if ($rel -match '(^|[\/])\.git[\/]') { return }
+        $target = Join-Path $Destination $rel
+        $parent = Split-Path -Parent $target
+        if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+        $skip = $false
+        if (Test-Path -LiteralPath $target -PathType Leaf) {
+            try {
+                $d = Get-Item -LiteralPath $target -Force -ErrorAction Stop
+                if ($d.Length -eq $_.Length -and $d.LastWriteTime -ge $_.LastWriteTime) { $skip = $true }
+            } catch { }
+        }
+        if (-not $skip) { Copy-Item -LiteralPath $_.FullName -Destination $target -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+function Move-DirectoryToJunction {
+    param([Parameter(Mandatory)][string]$SourceDir, [Parameter(Mandatory)][string]$TargetDir)
+    # Verify exact content before freeing source storage. Junctions are same-volume
+    # only; directory symlinks are the cross-volume fallback.
+    if (-not (Test-Path -LiteralPath $SourceDir)) { return $false }
+    if (-not (Test-Path -LiteralPath $TargetDir)) { New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null }
+    $sourceFiles = @(Get-ChildItem -LiteralPath $SourceDir -File -Recurse -Force -ErrorAction SilentlyContinue)
+    $sourceFull = (Get-Item -LiteralPath $SourceDir).FullName.TrimEnd([char[]]@('\\', '/'))
+    foreach ($f in $sourceFiles) {
+        $rel = $f.FullName.Substring($sourceFull.Length).TrimStart([char[]]@('\\', '/'))
+        $targetFile = Join-Path $TargetDir $rel
+        if (-not (Test-Path -LiteralPath $targetFile -PathType Leaf)) { return $false }
+        try {
+            if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash -ne
+                (Get-FileHash -LiteralPath $targetFile -Algorithm SHA256 -ErrorAction Stop).Hash) { return $false }
+        } catch { return $false }
+    }
+    $backupPath = $SourceDir + '.globalagents-migration-backup'
+    if (Test-Path -LiteralPath $backupPath) { return $false }
+    try { Move-Item -LiteralPath $SourceDir -Destination $backupPath -ErrorAction Stop } catch { return $false }
+    $linked = $false
+    try {
+        New-Item -ItemType Junction -Path $SourceDir -Target $TargetDir -ErrorAction Stop | Out-Null
+        $linked = $true
+    } catch {
+        try {
+            New-Item -ItemType SymbolicLink -Path $SourceDir -Target $TargetDir -ErrorAction Stop | Out-Null
+            $linked = $true
+        } catch {
+            cmd /c mklink /D "`"$SourceDir`"" "`"$TargetDir`"" > $null 2>&1
+            $linked = (Test-Path -LiteralPath $SourceDir)
+        }
+    }
+    if (-not $linked) {
+        try { Move-Item -LiteralPath $backupPath -Destination $SourceDir -ErrorAction Stop } catch { }
+        return $false
+    }
+    Remove-Item -LiteralPath $backupPath -Recurse -Force -ErrorAction SilentlyContinue
+    return $true
+}
+
+# ------------------------------------------------------------------------------
+# 1b. Resolve the central directory (any drive) and migrate the old C: copy
+# ------------------------------------------------------------------------------
+$CentralDir = Get-CentralRoot -ExplicitRoot $CentralRoot
+$DefaultCentral = Join-Path $env:USERPROFILE ".agents"
+if ($CentralDir -ne $DefaultCentral) {
+    $oldItem = Get-Item -LiteralPath $DefaultCentral -Force -ErrorAction SilentlyContinue
+    if ($oldItem -and -not [bool]($oldItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        Write-Host ("[CENTRAL] Migrating " + $DefaultCentral + " -> " + $CentralDir + " (frees C: space)...") -ForegroundColor Yellow
+        New-Item -ItemType Directory -Force -Path $CentralDir | Out-Null
+        robocopy $DefaultCentral $CentralDir /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+        $copyExit = $LASTEXITCODE
+        if ($copyExit -lt 8) {
+            Remove-Item -LiteralPath $DefaultCentral -Recurse -Force -ErrorAction SilentlyContinue
+            $centralLinkCreated = $false
+            try {
+                New-Item -ItemType Junction -Path $DefaultCentral -Target $CentralDir -ErrorAction Stop | Out-Null
+                $centralLinkCreated = $true
+            } catch {
+                try {
+                    New-Item -ItemType SymbolicLink -Path $DefaultCentral -Target $CentralDir -ErrorAction Stop | Out-Null
+                    $centralLinkCreated = $true
+                } catch { cmd /c mklink /D "`"$DefaultCentral`"" "`"$CentralDir`"" > $null 2>&1 }
+            }
+            if (Test-Path -LiteralPath $DefaultCentral) {
+                Write-Host ("[CENTRAL] " + $DefaultCentral + " now points to " + $CentralDir) -ForegroundColor Cyan
+            } else {
+                Write-Host ("[WARN] Could not create compatibility link at " + $DefaultCentral + "; central copy remains at " + $CentralDir) -ForegroundColor Yellow
+            }
+        } else {
+            Write-Host ("[ERROR] Central migration copy failed (robocopy exit " + $copyExit + "); original preserved at " + $DefaultCentral) -ForegroundColor Red
+            $CentralDir = $DefaultCentral
+        }
+    }
+}
+Write-Host ("[CENTRAL] " + $CentralDir) -ForegroundColor Cyan
+
 $SkillsDir   = Join-Path $CentralDir "skills"
 $RulesDir    = Join-Path $CentralDir "rules"
 $AgentsDir   = Join-Path $CentralDir "agents"
 $CommandsDir = Join-Path $CentralDir "commands"
 $HooksDir    = Join-Path $CentralDir "hooks"
 $McpFile     = Join-Path $CentralDir "mcp.json"
+$RepoCacheDir = Join-Path $CentralDir ".cache\repos"
+$PlaywrightDir = Join-Path $CentralDir ".cache\ms-playwright"
 
-New-Item -ItemType Directory -Force -Path @($SkillsDir, $RulesDir, $AgentsDir, $CommandsDir, $HooksDir) | Out-Null
+New-Item -ItemType Directory -Force -Path @($SkillsDir, $RulesDir, $AgentsDir, $CommandsDir, $HooksDir, $RepoCacheDir) | Out-Null
+
+# Discover every agent home on every drive (once; reused by collect + link)
+$script:ExtraScanRoots = Get-ExtraScanRoots -Explicit $ScanRoots
+$script:DiscoveredHomes = Get-AgentHomes -ExtraRoots $script:ExtraScanRoots -CentralDir $CentralDir
+Write-Host ("[DISCOVER] Found " + $script:DiscoveredHomes.Count + " agent home(s) on " + (Get-FixedDrives).Count + " fixed drive(s):") -ForegroundColor Yellow
+foreach ($h in $script:DiscoveredHomes) {
+    Write-Host ("  -> " + $h.Name + " : " + $h.Path + "  [" + $h.Source + ", markers=" + $h.Score + "]") -ForegroundColor DarkGray
+}
+$script:ManifestPath = Write-AgentsManifest -CentralDir $CentralDir -Homes $script:DiscoveredHomes
+Write-Host ("[DISCOVER] Manifest: " + $script:ManifestPath) -ForegroundColor DarkGray
+
+if ($ListAgents) {
+    Write-Host "[LIST] Discovery complete. Exiting (use without -ListAgents to link everything)." -ForegroundColor Green
+    exit 0
+}
 
 # ------------------------------------------------------------------------------
 # 2. Helpers (non-destructive)
@@ -124,7 +555,11 @@ function Set-DirectoryJunction {
     try {
         New-Item -ItemType Junction -Path $LinkPath -Target $Target -ErrorAction Stop | Out-Null
     } catch {
-        cmd /c mklink /J "`"$LinkPath`"" "`"$Target`"" > $null 2>&1
+        try {
+            New-Item -ItemType SymbolicLink -Path $LinkPath -Target $Target -ErrorAction Stop | Out-Null
+        } catch {
+            cmd /c mklink /D "`"$LinkPath`"" "`"$Target`"" > $null 2>&1
+        }
     }
     if (Test-Path -LiteralPath $LinkPath) {
         Write-Host ("  [LINK]   " + $LinkPath + "  ->  " + $Target) -ForegroundColor DarkGray
@@ -169,7 +604,7 @@ $header
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
+- **User path:** `$CentralDir`  (classic `%USERPROFILE%\.agents` is a junction to it)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via *Open Folder*. They DO read files in the project root.
@@ -620,8 +1055,13 @@ if (-not (Test-Path -LiteralPath $McpFile)) {
     Write-Host "[SKIP] mcp.json already exists - user secrets preserved." -ForegroundColor DarkYellow
 }
 
-# Validate Playwright browser installation on Windows
-$msPlaywrightDir = Join-Path $env:LOCALAPPDATA "ms-playwright"
+# Validate Playwright browser installation on Windows.
+# Browsers are hundreds of MB: keep them on the central drive, not C:.
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH) {
+    $env:PLAYWRIGHT_BROWSERS_PATH = $PlaywrightDir
+    Write-Host ("[PLAYWRIGHT] Browsers path: " + $PlaywrightDir + " (central drive, keeps C: free)") -ForegroundColor DarkGray
+}
+$msPlaywrightDir = $env:PLAYWRIGHT_BROWSERS_PATH
 if (-not (Test-Path $msPlaywrightDir) -or (Get-ChildItem -Path $msPlaywrightDir -Filter "chromium*" -ErrorAction SilentlyContinue).Count -eq 0) {
     Write-Host "[PLAYWRIGHT] Chromium binary not detected in $msPlaywrightDir. Installing Playwright Chromium browser..." -ForegroundColor Yellow
     if (Get-Command npx -ErrorAction SilentlyContinue) {
@@ -670,7 +1110,9 @@ function Copy-CuratedSkill {
 # ------------------------------------------------------------------------------
 # 8. Sync skill & agent repositories (optional, requires git)
 # ------------------------------------------------------------------------------
-if (Get-Command git -ErrorAction SilentlyContinue) {
+if ($SkipRepoSync) {
+    Write-Host "`n[FETCH] Skipped (-SkipRepoSync)." -ForegroundColor DarkYellow
+} elseif (Get-Command git -ErrorAction SilentlyContinue) {
     Write-Host "`n[FETCH] Downloading and updating skill repositories..." -ForegroundColor Yellow
     $ReposList = @(
         @{ Name = "everything-claude-code";         Url = "https://github.com/WorldFlowAI/everything-claude-code.git" },
@@ -749,9 +1191,18 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
         # 12. Business, Marketing & Positioning Frameworks (New)
         @{ Name = "wondelai-skills";                Url = "https://github.com/wondelai/skills.git" }
     )
+    # Repo clones live on the central drive (.cache\repos), not %TEMP% (C:),
+    # so 50+ clones never eat C: space. Old %TEMP% clones are moved once.
+    New-Item -ItemType Directory -Force -Path $RepoCacheDir | Out-Null
     foreach ($Repo in $ReposList) {
-        $TempRepoDir = Join-Path $env:TEMP $Repo.Name
-        if ($Repo.SkillPath) { $TempRepoDir = Join-Path $env:TEMP ("CyrusAsha-skill-" + $Repo.Name) }
+        $TempRepoDir = Join-Path $RepoCacheDir $Repo.Name
+        if ($Repo.SkillPath) { $TempRepoDir = Join-Path $RepoCacheDir ("CyrusAsha-skill-" + $Repo.Name) }
+        $legacyTempDir = Join-Path $env:TEMP $Repo.Name
+        if ($Repo.SkillPath) { $legacyTempDir = Join-Path $env:TEMP ("CyrusAsha-skill-" + $Repo.Name) }
+        if ((-not (Test-Path -LiteralPath $TempRepoDir)) -and (Test-Path -LiteralPath $legacyTempDir)) {
+            Write-Host ("  -> Moving legacy clone off C: " + $legacyTempDir + " -> " + $TempRepoDir) -ForegroundColor DarkYellow
+            try { Move-Item -LiteralPath $legacyTempDir -Destination $TempRepoDir -Force -ErrorAction Stop } catch { }
+        }
         try {
             if (Test-Path (Join-Path $TempRepoDir ".git")) {
                 if ($Repo.SkillPath) {
@@ -781,13 +1232,13 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
                 $src = Join-Path $TempRepoDir $sub
                 if (Test-Path $src) {
                     $dest = Join-Path $CentralDir $sub
-                    Copy-Item -Recurse -Force "$src\*" $dest -ErrorAction SilentlyContinue
+                    Merge-Directory -Source $src -Destination $dest
                 }
             }
             if (Test-Path (Join-Path $TempRepoDir "SKILL.md")) {
                 $DestFolder = Join-Path $SkillsDir $Repo.Name
                 New-Item -ItemType Directory -Force -Path $DestFolder | Out-Null
-                Copy-Item -Recurse -Force -Path "$TempRepoDir\*" -Destination $DestFolder -Exclude ".git" -ErrorAction SilentlyContinue
+                Merge-Directory -Source $TempRepoDir -Destination $DestFolder
             }
             # Auto-discover any subfolder or nested category containing a SKILL.md (e.g. skills/frontend-design/color-system/SKILL.md)
             Get-ChildItem -Path $TempRepoDir -Recurse -Filter "SKILL.md" -Exclude ".git" -ErrorAction SilentlyContinue | ForEach-Object {
@@ -795,7 +1246,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
                 if ($skillFolder.FullName -ne $TempRepoDir) {
                     $targetSubSkill = Join-Path $SkillsDir $skillFolder.Name
                     New-Item -ItemType Directory -Force -Path $targetSubSkill | Out-Null
-                    Copy-Item -Recurse -Force -Path "$($skillFolder.FullName)\*" -Destination $targetSubSkill -Exclude ".git" -ErrorAction SilentlyContinue
+                    Merge-Directory -Source $skillFolder.FullName -Destination $targetSubSkill
                 }
             }
 
@@ -825,56 +1276,39 @@ if ($PSScriptRoot -and (Test-Path -LiteralPath $BundledSkills)) {
     Get-ChildItem -Path $BundledSkills -Directory -ErrorAction SilentlyContinue | ForEach-Object {
         $targetSkill = Join-Path $SkillsDir $_.Name
         New-Item -ItemType Directory -Force -Path $targetSkill | Out-Null
-        Copy-Item -Recurse -Force -Path "$($_.FullName)\*" -Destination $targetSkill -ErrorAction SilentlyContinue
+        Merge-Directory -Source $_.FullName -Destination $targetSkill
     }
     Write-Host "[OK] CyrusAsha-Skills (bundled curated suite) installed." -ForegroundColor Cyan
 }
 
-# ------------------------------------------------------------------------------
-# 8.5. Collect resources from existing agent installations into central .agents
-#    (Gathers skills/rules/agents/commands/hooks/mcp.json from known agent homes)
-# ------------------------------------------------------------------------------
-Write-Host "`n[COLLECT] Gathering existing resources from installed AI agents into ~/.agents..." -ForegroundColor Yellow
+# Optional: drop the repo clone cache to reclaim space (re-cloned next run).
+if ($CleanupCache -and (Test-Path -LiteralPath $RepoCacheDir)) {
+    Write-Host ("[CLEANUP] Removing repo cache: " + $RepoCacheDir) -ForegroundColor DarkYellow
+    Remove-Item -LiteralPath $RepoCacheDir -Recurse -Force -ErrorAction SilentlyContinue
+}
 
-$CollectSources = @(
-    (Join-Path $env:USERPROFILE ".freebuff"),
-    (Join-Path $env:USERPROFILE ".codebuff"),
-    (Join-Path $env:APPDATA     "freebuff"),
-    (Join-Path $env:LOCALAPPDATA "freebuff"),
-    (Join-Path $env:USERPROFILE ".claude"),
-    (Join-Path $env:USERPROFILE ".cursor"),
-    (Join-Path $env:USERPROFILE ".codex"),
-    (Join-Path $env:USERPROFILE ".gemini"),
-    (Join-Path $env:USERPROFILE ".gemini\antigravity"),
-    (Join-Path $env:USERPROFILE ".windsurf"),
-    (Join-Path $env:USERPROFILE ".cline"),
-    (Join-Path $env:USERPROFILE ".roo"),
-    (Join-Path $env:USERPROFILE ".continue"),
-    (Join-Path $env:USERPROFILE ".amazonq"),
-    (Join-Path $env:USERPROFILE ".trae"),
-    (Join-Path $env:USERPROFILE ".hermes"),
-    (Join-Path $env:USERPROFILE ".config\opencode"),
-    (Join-Path $env:USERPROFILE ".antigravity"),
-    (Join-Path $env:USERPROFILE ".free-pi"),
-    (Join-Path $env:USERPROFILE ".free-pi\agent"),
-    (Join-Path $env:USERPROFILE ".pi"),
-    (Join-Path $env:USERPROFILE ".pi\agent"),
-    (Join-Path $env:USERPROFILE ".copilot")
-) | Select-Object -Unique
+# ------------------------------------------------------------------------------
+# 8.5. Collect resources from DISCOVERED agent installations into central .agents
+#    (Gathers skills/rules/agents/commands/hooks/mcp.json from every home found
+#     on every drive, then replaces each source folder with a junction so the
+#     same bytes are never stored twice. Use -NoMigrate to keep the old copy.)
+# ------------------------------------------------------------------------------
+Write-Host "`n[COLLECT] Gathering existing resources from discovered AI agents into $CentralDir..." -ForegroundColor Yellow
 
 $CollectSubDirs = @("skills", "rules", "agents", "commands", "hooks")
 
-foreach ($SourceBase in $CollectSources) {
+foreach ($agentHome in $script:DiscoveredHomes) {
+    $SourceBase = $agentHome.Path
     if (-not (Test-Path -LiteralPath $SourceBase)) { continue }
 
-    # If the agent base directory itself is a Junction to ~/.agents, skip it
+    # If the agent base directory itself is a Junction to the central dir, skip it
     $baseItem = Get-Item -LiteralPath $SourceBase -Force -ErrorAction SilentlyContinue
     if ($baseItem) {
         $isBaseJunction = [bool](($baseItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or ($baseItem.LinkType -eq 'Junction'))
         if ($isBaseJunction) { continue }
     }
 
-    Write-Host "  -> Scanning: $SourceBase" -ForegroundColor Cyan
+    Write-Host ("  -> Scanning: " + $SourceBase + "  [" + $agentHome.Source + "]") -ForegroundColor Cyan
 
     foreach ($sub in $CollectSubDirs) {
         $SrcSub = Join-Path $SourceBase $sub
@@ -889,7 +1323,12 @@ foreach ($SourceBase in $CollectSources) {
                     continue
                 }
             }
-            Copy-Item -Recurse -Force "$SrcSub\*" $DstSub -ErrorAction SilentlyContinue
+            Merge-Directory -Source $SrcSub -Destination $DstSub
+            # Migrate: replace the now-duplicated source folder with a junction.
+            if (-not $NoMigrate) {
+                $migrated = Move-DirectoryToJunction -SourceDir $SrcSub -TargetDir $DstSub
+                if ($migrated) { Write-Host ("    [MIGRATED] " + $SrcSub + " -> junction (" + $DstSub + ")") -ForegroundColor DarkGray }
+            }
         }
     }
 
@@ -925,49 +1364,13 @@ Write-Host "[OK] Resource collection complete." -ForegroundColor Cyan
 Install-SlashCommands -TargetCommandsDir $CommandsDir
 
 # ------------------------------------------------------------------------------
-# 9. Link central tree into known agent home directories
+# 9. Link central tree into every DISCOVERED agent home directory
 # ------------------------------------------------------------------------------
-Write-Host "`n[LINK] Attaching ~/.agents to known agent homes..." -ForegroundColor Yellow
+Write-Host ("`n[LINK] Attaching " + $CentralDir + " to " + $script:DiscoveredHomes.Count + " discovered agent home(s)...") -ForegroundColor Yellow
 
-$AgentHomes = @(
-    (Join-Path $env:USERPROFILE ".hermes"),
-    (Join-Path $env:USERPROFILE ".config\opencode"),
-    (Join-Path $env:USERPROFILE ".opencode"),
-    (Join-Path $env:USERPROFILE ".antigravity"),
-    (Join-Path $env:USERPROFILE ".gemini\antigravity"),
-    (Join-Path $env:USERPROFILE ".free-pi"),
-    (Join-Path $env:USERPROFILE ".free-pi\agent"),
-    (Join-Path $env:USERPROFILE ".pi"),
-    (Join-Path $env:USERPROFILE ".pi\agent"),
-    (Join-Path $env:USERPROFILE ".copilot"),
-    (Join-Path $env:USERPROFILE ".freebuff"),
-    (Join-Path $env:USERPROFILE ".codebuff"),
-    (Join-Path $env:APPDATA     "freebuff"),
-    (Join-Path $env:LOCALAPPDATA "freebuff"),
-    (Join-Path $env:APPDATA     "Freebuff"),
-    (Join-Path $env:LOCALAPPDATA "Programs\freebuff"),
-    (Join-Path $env:APPDATA     "codebuff"),
-    (Join-Path $env:LOCALAPPDATA "codebuff"),
-    (Join-Path $env:USERPROFILE ".claude"),
-    (Join-Path $env:USERPROFILE ".cursor"),
-    (Join-Path $env:USERPROFILE ".codex"),
-    (Join-Path $env:USERPROFILE ".config\codex"),
-    (Join-Path $env:USERPROFILE ".gemini"),
-    (Join-Path $env:USERPROFILE ".config\gemini"),
-    (Join-Path $env:USERPROFILE ".windsurf"),
-    (Join-Path $env:USERPROFILE ".codeium"),
-    (Join-Path $env:USERPROFILE ".continue"),
-    (Join-Path $env:USERPROFILE ".cline"),
-    (Join-Path $env:USERPROFILE ".roo"),
-    (Join-Path $env:USERPROFILE ".goose"),
-    (Join-Path $env:USERPROFILE ".amazonq"),
-    (Join-Path $env:USERPROFILE ".trae"),
-    (Join-Path $env:USERPROFILE ".aider"),
-    (Join-Path $env:APPDATA     "Cursor"),
-    (Join-Path $env:APPDATA     "Codeium\Windsurf")
-) | Select-Object -Unique
-
-foreach ($AgentBase in $AgentHomes) {
+foreach ($agentHome in $script:DiscoveredHomes) {
+    $AgentBase = $agentHome.Path
+    if (-not (Test-Path -LiteralPath $AgentBase)) { continue }
     Set-DirectoryJunction     -Target $SkillsDir   -LinkPath (Join-Path $AgentBase "skills")
     Set-DirectoryJunction     -Target $RulesDir    -LinkPath (Join-Path $AgentBase "rules")
     Set-DirectoryJunction     -Target $AgentsDir   -LinkPath (Join-Path $AgentBase "agents")
@@ -976,19 +1379,42 @@ foreach ($AgentBase in $AgentHomes) {
     Set-FileSymlinkIfMissing  -TargetFile $McpFile -LinkPath (Join-Path $AgentBase "mcp.json")
 }
 
-# Instruction files inside agent homes: inject pointer, never wipe user memory
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".claude\CLAUDE.md") -BlockLines @($MasterClaude)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".codex\AGENTS.md")  -BlockLines @($MasterCodex)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".codex\instructions.md") -BlockLines @($MasterCodex)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".gemini\GEMINI.md") -BlockLines @($MasterGemini)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".freebuff\knowledge.md") -BlockLines @($MasterKnowledge)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".codebuff\knowledge.md") -BlockLines @($MasterKnowledge)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".freebuff\AGENTS.md") -BlockLines @($MasterGeneric)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".codebuff\AGENTS.md") -BlockLines @($MasterGeneric)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".free-pi\agent\AGENTS.md")    -BlockLines @($MasterGeneric)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".free-pi\agent\knowledge.md") -BlockLines @($MasterKnowledge)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".free-pi\AGENTS.md")          -BlockLines @($MasterGeneric)
-Update-ManagedBlock -FilePath (Join-Path $env:USERPROFILE ".pi\agent\AGENTS.md")         -BlockLines @($MasterGeneric)
+# Instruction files inside DISCOVERED agent homes (any drive): inject pointer,
+# never wipe user memory. The right file is chosen by the home's leaf name.
+foreach ($agentHome in $script:DiscoveredHomes) {
+    $leaf = Split-Path -Leaf $agentHome.Path
+    $parentLeaf = Split-Path -Leaf (Split-Path -Parent $agentHome.Path)
+    $isFreePiAgent = ($leaf -eq "agent" -and ($parentLeaf -eq ".free-pi" -or $parentLeaf -eq ".pi"))
+    switch ($leaf) {
+        ".claude" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "CLAUDE.md") -BlockLines @($MasterClaude)
+        }
+        ".codex" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "AGENTS.md") -BlockLines @($MasterCodex)
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "instructions.md") -BlockLines @($MasterCodex)
+        }
+        ".gemini" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "GEMINI.md") -BlockLines @($MasterGemini)
+        }
+        ".freebuff" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "knowledge.md") -BlockLines @($MasterKnowledge)
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "AGENTS.md") -BlockLines @($MasterGeneric)
+        }
+        ".codebuff" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "knowledge.md") -BlockLines @($MasterKnowledge)
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "AGENTS.md") -BlockLines @($MasterGeneric)
+        }
+        ".free-pi" {
+            Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "AGENTS.md") -BlockLines @($MasterGeneric)
+        }
+        default {
+            if ($isFreePiAgent) {
+                Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "AGENTS.md") -BlockLines @($MasterGeneric)
+                Update-ManagedBlock -FilePath (Join-Path $agentHome.Path "knowledge.md") -BlockLines @($MasterKnowledge)
+            }
+        }
+    }
+}
 
 if ($env:APPDATA) {
     Update-ManagedBlock -FilePath (Join-Path $env:APPDATA "freebuff\knowledge.md") -BlockLines @($MasterKnowledge)
@@ -1024,10 +1450,11 @@ $InitScript = @'
 
 .DESCRIPTION
     Desktop apps (Freebuff, Codebuff) and many CLIs (Codex, Claude Code, Gemini,
-    Cursor, Copilot) do not read %USERPROFILE%\.agents when you open a folder from
+    Cursor, Copilot) do not read the central .agents when you open a folder from
     the GUI. They read files in the project root. This command:
 
-      1. Junctions  <project>\.agents  ->  %USERPROFILE%\.agents   (if missing)
+      1. Junctions  <project>\.agents  ->  central .agents on ANY drive   (if missing)
+         (resolved via GLOBAL_AGENTS_ROOT / junction target / %USERPROFILE%\.agents)
       2. Creates or UPDATES AGENTS.md, knowledge.md, CLAUDE.md, GEMINI.md
          using a marked block. Anything you wrote outside that block is kept.
       3. Points every agent at .agents/rules, .agents/skills, .agents/mcp.json
@@ -1075,10 +1502,23 @@ function Initialize-AgentWorkspace {
         return
     }
 
-    $CentralDir = Join-Path $env:USERPROFILE '.agents'
+    # Resolve central on ANY drive: env override -> junction target -> classic path
+    $CentralDir = $null
+    if ($env:GLOBAL_AGENTS_ROOT) { $CentralDir = $env:GLOBAL_AGENTS_ROOT }
+    elseif ($env:CYRUSAHA_CENTRAL_ROOT) { $CentralDir = $env:CYRUSAHA_CENTRAL_ROOT }
+    else {
+        $DefaultCentral = Join-Path $env:USERPROFILE '.agents'
+        $DefaultItem = Get-Item -LiteralPath $DefaultCentral -Force -ErrorAction SilentlyContinue
+        if ($DefaultItem -and [bool]($DefaultItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            $DefaultTarget = $DefaultItem.Target
+            if ($DefaultTarget -is [array]) { $DefaultTarget = $DefaultTarget[0] }
+            if ($DefaultTarget -and (Test-Path -LiteralPath $DefaultTarget)) { $CentralDir = $DefaultTarget }
+        }
+        if (-not $CentralDir) { $CentralDir = $DefaultCentral }
+    }
     if (-not (Test-Path -LiteralPath $CentralDir)) {
         Write-Host ('[ERROR] Central directory missing: ' + $CentralDir) -ForegroundColor Red
-        Write-Host '        Run setup-global-agents.ps1 first.' -ForegroundColor Red
+        Write-Host '        Run CyrusAsha_GlobalAgents.ps1 first (or set GLOBAL_AGENTS_ROOT).' -ForegroundColor Red
         return
     }
 
@@ -1103,7 +1543,7 @@ function Initialize-AgentWorkspace {
             'This workspace is connected to the central AI agent directory:',
             '',
             '- **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)',
-            '- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)',
+            ('- **User path:** `' + $CentralDir + '`  (classic `%USERPROFILE%\.agents` is a junction to it)'),
             '',
             'Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder',
             'when a project is opened via Open Folder. They DO read files in the project root.',
@@ -1146,13 +1586,13 @@ function Initialize-AgentWorkspace {
                 '',
                 ('# 🤖 Project Operating Guide: ' + $projName),
                 '',
-                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `%USERPROFILE%\.agents`.'),
+                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `' + $CentralDir + '` (any drive).'),
                 '',
                 '## 1. Project Architecture & Components',
                 '- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator (Junctions, repo sync, slash commands, profile hooks).',
                 '- `CyrusAsha_SetupGlobalAgents.cmd`: Bootstrap launcher with execution policy bypass.',
                 '- `init-project-files.ps1`: Workspace initializer command (`Initialize-AgentWorkspace`).',
-                '- `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (0 bytes physical disk storage).',
+                ('- `.agents/`: NTFS Directory Junction pointing to `' + $CentralDir + '` (0 bytes physical disk storage).'),
                 '- Governance Files: `SECURITY.md`, `SECURITY-CHECKLIST.md`, `THREAT-MODEL.md`, `CONTRIBUTING.md`, `.env.example`.',
                 '',
                 '## 2. Agent Operating Guidelines',
@@ -1179,7 +1619,7 @@ function Initialize-AgentWorkspace {
             '## 1. Project Overview & Architecture',
             ('- Workspace Path: `' + $TargetProjectPath + '`'),
             ('- Primary Stack: ' + $stackDesc),
-            '- Central AI Config: Linked via `.agents/` to `%USERPROFILE%\.agents`.',
+            ('- Central AI Config: Linked via `.agents/` to `' + $CentralDir + '`.')
             '',
             '## 2. Operating Guidelines for AI Agents',
             '- **Rule Compliance**: Enforce all project rules in `.agents/rules/` before modifying code.',
@@ -1448,7 +1888,19 @@ $WrapperBlock = @"
 # >>> GLOBAL-AI-AGENTS-WRAPPER-START >>>
 # Global AI Agents v$script:Version - command: Initialize-AgentWorkspace
 # aliases: agents-init , ai-init , init-agents , init-needed-files , Init-NeededFiles
-`$script:GlobalAgentsRoot = Join-Path `$env:USERPROFILE '.agents'
+`$script:GlobalAgentsRoot = $null
+if (`$env:GLOBAL_AGENTS_ROOT) { `$script:GlobalAgentsRoot = `$env:GLOBAL_AGENTS_ROOT }
+elseif (`$env:CYRUSAHA_CENTRAL_ROOT) { `$script:GlobalAgentsRoot = `$env:CYRUSAHA_CENTRAL_ROOT }
+else {
+    `$DefaultCentral = Join-Path `$env:USERPROFILE '.agents'
+    `$DefaultItem = Get-Item -LiteralPath `$DefaultCentral -Force -ErrorAction SilentlyContinue
+    if (`$DefaultItem -and [bool](`$DefaultItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        `$DefaultTarget = `$DefaultItem.Target
+        if (`$DefaultTarget -is [array]) { `$DefaultTarget = `$DefaultTarget[0] }
+        if (`$DefaultTarget -and (Test-Path -LiteralPath `$DefaultTarget)) { `$script:GlobalAgentsRoot = `$DefaultTarget }
+    }
+    if (-not `$script:GlobalAgentsRoot) { `$script:GlobalAgentsRoot = `$DefaultCentral }
+}
 `$script:GlobalAgentsInit = Join-Path `$script:GlobalAgentsRoot 'init-project-files.ps1'
 if (Test-Path -LiteralPath `$script:GlobalAgentsInit) {
     . `$script:GlobalAgentsInit
@@ -1515,6 +1967,13 @@ $WorkspaceRoots = @(
     (Join-Path $env:USERPROFILE "source\repos"),
     (Join-Path $env:USERPROFILE "Projects")
 )
+# Also check common workspace folders on every fixed drive (agents moved off C:).
+foreach ($d in (Get-FixedDrives)) {
+    $WorkspaceRoots += (Join-Path $d.Root "Projects")
+    $WorkspaceRoots += (Join-Path $d.Root "VS-Project")
+    $WorkspaceRoots += (Join-Path $d.Root "MyHdd\VS-Project")
+}
+$WorkspaceRoots = @($WorkspaceRoots | Select-Object -Unique)
 foreach ($Root in $WorkspaceRoots) {
     if (-not (Test-Path $Root)) { continue }
     Write-Host "  -> $Root" -ForegroundColor Cyan

@@ -6,7 +6,7 @@ CRITICAL INSTRUCTION FOR CLAUDE CODE
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
+- **User path:** central `.agents` on any drive (classic `%USERPROFILE%\.agents` is a junction to it)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via Open Folder. They DO read files in the project root.
