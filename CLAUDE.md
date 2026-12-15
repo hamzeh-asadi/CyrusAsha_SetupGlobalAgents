@@ -36,13 +36,13 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 # Claude Code Project Guide: CyrusAsha_SetupGlobalAgents
 
 ## 1. Project Context
-This codebase maintains the **Global AI Agent Configurator for Windows**, automating the configuration of 20+ AI coding tools through NTFS Directory Junctions and modular skills from 40 open-source repositories.
+This codebase maintains the **Global AI Agent Configurator for Windows**, automating the configuration of 20+ AI coding tools through NTFS Directory Junctions and optional modular skill synchronization from 51 open-source repositories.
 
-Claude Code's personal home directory (`~/.claude`) is directly junctioned to this system:
+Claude Code can link individual resource folders; its native configuration home remains intact:
 - `~/.claude/skills` -> `~/.agents/skills`
 - `~/.claude/rules` -> `~/.agents/rules`
 - `~/.claude/commands` -> `~/.agents/commands` (enabling `/CyrusAsha_*` slash commands in Claude Code)
-- `~/.claude/mcp.json` -> `~/.agents/mcp.json`
+- Claude native MCP settings are preserved; the central mcp.json is a separate declaration catalog.
 
 ## 2. Common Development & Verification Commands
 - **Launch Setup (One-Click)**:

@@ -38,7 +38,7 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 ## 1. Environment & Architecture Overview
 This project configures and manages the universal AI agent environment on Windows.
 When running within **Antigravity** or **Gemini CLI**:
-- `%USERPROFILE%\.gemini` and `%USERPROFILE%\.gemini\antigravity` are linked to the central `%USERPROFILE%\.agents` directory.
+- Gemini and Antigravity can link individual resource folders; native configuration stays intact.
 - `skills/`, `rules/`, and `commands/` are automatically available in this workspace via the local `.agents` Junction.
 
 ## 2. Terminal & Sandbox Guidelines for Windows

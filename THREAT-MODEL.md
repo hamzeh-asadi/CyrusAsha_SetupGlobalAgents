@@ -1,4 +1,4 @@
-# Threat Model: Global AI Agent Configurator for Windows
+﻿# Threat Model: Global AI Agent Configurator for Windows
 
 This document outlines the security architecture, attack surfaces, threat categorization (STRIDE), and mitigations for the **Global AI Agent Configurator**.
 
@@ -34,7 +34,7 @@ The configurator unifies configuration files, rules, skills, and MCP servers acr
 
 ### 3.1 NTFS Junctions & File System Links
 - **Risk**: Deleting a Junction with recursive delete commands (`rm -rf` or Explorer `Shift+Delete`) may inadvertently traverse the junction and erase central user files.
-- **Mitigation**: Documented in `README.md` and `SECURITY.md` to unlink via `rmdir .agents` without `/s`. `.gitignore` explicitly prevents Git from tracking Junction targets.
+- **Mitigation**: normalize and resolve every junction target, reject Temp, and retain the prior link for rollback. Git excludes the linked tree.
 
 ### 3.2 Supply Chain & Skill Repository Sync
 - **Risk**: Third-party repositories could contain unsafe code or prompt injections.
@@ -42,4 +42,4 @@ The configurator unifies configuration files, rules, skills, and MCP servers acr
 
 ### 3.3 Credential Storage (`mcp.json`)
 - **Risk**: AI tools reading `mcp.json` might expose API keys if logged or uploaded.
-- **Mitigation**: `mcp.json` is created with placeholder mock tokens and kept outside project directories in the user profile root.
+- **Mitigation**: preserve the existing catalog and never copy credential-bearing native definitions into the central catalog.
