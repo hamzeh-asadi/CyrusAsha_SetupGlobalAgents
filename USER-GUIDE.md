@@ -160,3 +160,19 @@ Initialize-AgentWorkspace -Path . -Full
 
 ### ۷. به‌روزرسانی و مشکلات متداول
 برای همگام‌سازی منابع نسخه جدید، سورس بازبینی‌شده را دریافت و دوباره لانچر را اجرا کنید. نیازی به نصب مجدد MCPها در هر اجرا نیست. اگر `ai-init` شناخته نشد PowerShell جدید باز کنید. اگر لینک سالم نیست یا فایل هم‌نام متفاوت دارد، فایل اصلی را حذف نکنید؛ مقصد و نسخه پشتیبان را بررسی کنید. در صورت مشکل، نسخه، مرحله وقوع و خطای پاک‌سازی‌شده از اطلاعات محرمانه را گزارش کنید. برای بازگشت، سورس Git و پشتیبان تنظیمات محلی را جداگانه در نظر بگیرید.
+
+## Optional MCP key manager / مدیریت اختیاری کلیدها
+
+### English
+
+After running GlobalAgents, double-click `CyrusAsha_McpKeys.cmd` (or run `.\CyrusAsha_McpKeys.ps1` in PowerShell). Select a numbered server/environment variable and enter the key at the hidden prompt. To rotate it or remove it, open the same tool again. Restart or reconnect the MCP client after a change.
+
+The manager supports existing local stdio MCPs using `npx -y <package>` with keys in `env` (such as GitHub, Brave Search, and other compatible servers). It changes only the selected server's command and key field in the central MCP file, leaves all other entries and environment fields intact, and never installs a server during key setup. The selected value is stored using Windows DPAPI (CurrentUser) under `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys`, outside the repository and shared .agents tree. At server startup the launcher supplies the key to the child process environment, not the command line, model context or MCP JSON. Node.js and npm are required for that particular server as before. Missing or unreadable keys fail closed. Removing a key stops that server from starting until a new key is entered; it does not revoke it at the provider.
+
+This is opt-in: ordinary GlobalAgents sync continues unchanged. Existing plaintext entries and other clients' independent configs are not migrated automatically; select each relevant key separately. Servers with tokens in CLI arguments (for example the current Supabase entry), remote header authentication, multiline PEMs and other runtimes are not supported by this first version. Do not paste secret values into chat or command lines. If a token may have been exposed, revoke/rotate it with the provider. Keep the project/launcher at its configured path; if it moves, use the key manager to reconnect the affected entry. The Windows encryption protects data at rest from other user accounts; it is not an isolation boundary against code running as your own Windows user, nor does it prevent an MCP server from exposing a key. Use trusted MCP packages and least-privilege tokens. Keys need re-entry on a different Windows user/machine.
+
+### فارسی
+
+پس از اجرای GlobalAgents، روی فایل `CyrusAsha_McpKeys.cmd` دوبار کلیک کنید. شماره سرور و کلید را انتخاب کنید؛ مقدار کلید را در فیلد مخفی وارد کنید. برای تعویض یا حذف دوباره همین ابزار را باز کنید. پس از تغییر، اتصال MCP را دوباره برقرار کنید یا ایجنت را مجدداً اجرا کنید.
+
+ابزار فقط همان ورودی انتخاب‌شده را در فایل MCP مرکزی تغییر می‌دهد؛ تنظیمات دیگر، جانکشن‌ها و روند معمول همگام‌سازی دست‌نخورده می‌مانند. کلید واقعی با DPAPI ویندوز در پوشه محلی کاربر خارج از مخزن و .agents ذخیره می‌شود و هنگام اجرا به محیط فرایند MCP داده می‌شود. هیچ کلید واقعی‌ای در فایل MCP، آرگومان فرمان یا گزارش ابزار نوشته نمی‌شود. این نسخه برای MCPهای محلی npx با کلید در env طراحی شده است؛ آرگومان‌های حاوی کلید، سرویس‌های راه دور، PEM چندخطی و سایر runtimeها هنوز پشتیبانی نمی‌شوند. فایل‌های مستقل ایجنت‌ها خودکار بازنویسی نمی‌شوند. کلید قبلی در سرویس اصلی را در صورت احتمال افشا باطل کنید. رمزگذاری مانع دسترسی سایر حساب‌های ویندوز می‌شود، نه برنامه‌های مخرب تحت همان حساب. کلید در حساب یا دستگاه دیگر باید مجدداً وارد شود.

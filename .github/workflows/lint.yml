@@ -43,3 +43,6 @@ jobs:
       - name: Test Context Mode MCP append
         shell: ${{ matrix.shell }}
         run: ./tests/context-mode.Tests.ps1
+      - name: Test encrypted MCP key manager
+        shell: ${{ matrix.shell }}
+        run: ./tests/mcp-keys.Tests.ps1

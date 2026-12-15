@@ -22,6 +22,7 @@
 
 - [Complete installation and user guide / راهنمای جامع نصب و استفاده](USER-GUIDE.md)
 - [Context Mode setup and troubleshooting / راهنمای Context Mode](CONTEXT-MODE.md)
+- [Optional secure MCP key manager / مدیریت امن کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager--مدیریت-اختیاری-کلیدها)
 
 ## English
 
