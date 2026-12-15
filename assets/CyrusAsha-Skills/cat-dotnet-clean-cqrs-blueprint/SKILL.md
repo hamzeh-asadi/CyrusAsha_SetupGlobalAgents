@@ -1,8 +1,8 @@
 ---
-name: dotnet-clean-cqrs-blueprint
+name: cat-dotnet-clean-cqrs-blueprint
 description: Use when scaffolding or reviewing a .NET / ASP.NET Core solution in the layered "Clean Architecture + CQRS (MediatR)" house style, or when adding a project, feature, handler, EF configuration, log event, test or doc to such a repo. It is a roadmap of rules and options — not a template to copy verbatim from one codebase.
 version: 2.3.0
-author: CyrusAsha
+author: Hamzeh Asadi (CyrusAsha Technology)
 license: MIT
 metadata:
   hermes:
@@ -12,7 +12,7 @@ metadata:
     scope: guide — apply the MUST rules, decide the CHOOSE options per project
 ---
 
-# .NET Clean Architecture + CQRS — a roadmap
+# CAT | .NET Clean Architecture + CQRS - a roadmap
 
 This skill was distilled from one real ASP.NET Core codebase, but it is a **guide, not a clone**.
 It separates two kinds of knowledge:

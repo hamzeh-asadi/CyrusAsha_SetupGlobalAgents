@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-mode="dark" data-theme="cyrus-gold">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyrusAsha | Responsive Studio</title>
+<link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/palettes.css"><link rel="stylesheet" href="../assets/responsive.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#060a14,#0b1121);color:#eef2ff;font:1rem/1.75 var(--ca-font-sans)}header{max-width:1100px;margin:auto;padding:1.2rem 1rem .8rem}h1{font-size:clamp(1.5rem,3vw,2.3rem);margin:0}p{color:#c5cde6;margin:.45rem 0}.toolbar{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-block:1rem}.toolbar label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.toolbar select{min-height:44px;padding:.45rem .8rem;background:#14203b;color:white;border:1px solid #64748b;border-radius:12px;font:inherit;max-width:100%}.toolbar a{color:#f6d99a;background:#14203b;border-color:#a78b55}.device{margin:0 auto 2rem;max-width:calc(100% - 1rem);width:calc(var(--device-width,390px) + 16px);border:8px solid #31425b;border-radius:28px;background:#10192e;box-shadow:0 25px 80px #0008;overflow:hidden}.device iframe{display:block;border:0;inline-size:100%;block-size:min(var(--device-height,844px),88vh);background:#10192e}output{color:#d9bd7c;font-weight:600}a:focus-visible,select:focus-visible{outline:3px solid #eabf67;outline-offset:3px}small{display:block;color:#c5cde6}footer{max-width:1100px;margin:auto;padding:0 1rem 2rem;color:#c5cde6}
+</style>
+</head>
+<body><header>
+<h1>استودیوی طراحی واکنش‌گرا CyrusAsha</h1>
+<p>همان پیش‌نمایش تعاملی، بدون تغییر محتوا، داخل اندازه واقعی شبیه‌سازی‌شده. رنگ، حالت روشن/تاریک و دکمه‌ها را در خود پیش‌نمایش امتحان کن.</p>
+<div class="toolbar"><label for="device">اندازه نمایشگر <select id="device">
+<option value="320x640">موبایل کوچک · 320 × 640</option><option value="360x800">موبایل · 360 × 800</option><option selected value="390x844">موبایل · 390 × 844</option><option value="430x932">موبایل بزرگ · 430 × 932</option><option value="844x390">موبایل افقی · 844 × 390</option><option value="768x1024">تبلت · 768 × 1024</option><option value="1024x768">تبلت افقی · 1024 × 768</option><option value="1440x900">دسکتاپ · 1440 × 900</option></select></label>
+<output id="size" dir="ltr" aria-live="polite"></output><a href="preview.html" class="ca-button ca-button--outline">بازگشت به پیش‌نمایش کامل</a></div>
+<small>این نمایش به اندازه پنجره محدود می‌شود و جای تست دستگاه فیزیکی را نمی‌گیرد؛ اندازه واقعی قاب در بالا نشان داده شده است.</small>
+</header><main><div class="device" id="frame"><iframe title="پیش‌نمایش سایت در اندازه انتخاب‌شده" src="preview.html"></iframe></div></main>
+<footer>نمونه محلی اسکیل، نه تغییر روی سایت‌های عملیاتی.</footer>
+<script>
+const select=document.getElementById('device'),frame=document.getElementById('frame'),preview=frame.querySelector('iframe'),size=document.getElementById('size');
+const report=()=>{size.textContent=preview.clientWidth+' × '+preview.clientHeight+' CSS px';};
+const change=()=>{const [w,h]=select.value.split('x').map(Number);frame.style.setProperty('--device-width',w+'px');frame.style.setProperty('--device-height',h+'px');report();};
+select.addEventListener('change',change);new ResizeObserver(report).observe(preview);change();
+</script></body></html>

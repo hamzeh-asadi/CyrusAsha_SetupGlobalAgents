@@ -1,0 +1,85 @@
+/* ==========================================================================
+   HamzehResume design system — 02. Themes
+   Architectural Porcelain (light) & Obsidian Blueprint (dark).
+   Includes live CSS variables read by the zero-dependency 3D canvas engine.
+   ========================================================================== */
+
+html[data-mode="light"] {
+    color-scheme: light;
+
+    --hr-bg: #f4f7fc;
+    --hr-bg-alt: #eaf0fa;
+    --hr-surface: #ffffff;
+    --hr-surface-2: #f8faff;
+    --hr-surface-3: #edf2fb;
+    --hr-text: #0f162c;
+    --hr-text-soft: #3b4466;
+    --hr-text-muted: #646e91;
+    --hr-border: rgba(15, 22, 44, 0.09);
+    --hr-border-strong: rgba(79, 70, 229, 0.24);
+    --hr-primary: #4f46e5;
+    --hr-primary-soft: rgba(79, 70, 229, 0.10);
+    --hr-primary-contrast: #ffffff;
+    --hr-cyan: #0891b2;
+    --hr-success: #059669;
+    --hr-warning: #d97706;
+    --hr-danger: #dc2626;
+
+    --hr-shadow-xs: 0 1px 2px rgba(15, 22, 44, 0.05);
+    --hr-shadow-sm: 0 4px 16px -6px rgba(15, 22, 44, 0.10), 0 1px 3px rgba(15, 22, 44, 0.04);
+    --hr-shadow-md: 0 18px 42px -18px rgba(15, 22, 44, 0.22), 0 4px 12px -4px rgba(79, 70, 229, 0.10);
+    --hr-shadow-lg: 0 36px 76px -32px rgba(15, 22, 44, 0.30), 0 8px 24px -8px rgba(79, 70, 229, 0.16);
+    --hr-shadow-glow: 0 18px 40px -20px rgba(79, 70, 229, 0.58);
+
+    --hr-blob-1: rgba(79, 70, 229, 0.16);
+    --hr-blob-2: rgba(6, 182, 212, 0.15);
+    --hr-grid-line: rgba(79, 70, 229, 0.07);
+    --hr-glare: rgba(79, 70, 229, 0.12);
+
+    /* 3D Canvas palette */
+    --hr-canvas-node: #4f46e5;
+    --hr-canvas-accent: #0891b2;
+    --hr-canvas-edge: rgba(79, 70, 229, 0.24);
+    --hr-canvas-glow: rgba(79, 70, 229, 0.22);
+    --hr-canvas-text: #1e293b;
+}
+
+html[data-mode="dark"] {
+    color-scheme: dark;
+
+    --hr-bg: #060a14;
+    --hr-bg-alt: #0b1121;
+    --hr-surface: #10192e;
+    --hr-surface-2: #14203b;
+    --hr-surface-3: #1b2a4a;
+    --hr-text: #eef2ff;
+    --hr-text-soft: #c5cde6;
+    --hr-text-muted: #8b96ba;
+    --hr-border: rgba(148, 163, 184, 0.15);
+    --hr-border-strong: rgba(129, 140, 248, 0.34);
+    --hr-primary: #818cf8;
+    --hr-primary-soft: rgba(129, 140, 248, 0.16);
+    --hr-primary-contrast: #060a14;
+    --hr-cyan: #22d3ee;
+    --hr-success: #34d399;
+    --hr-warning: #fbbf24;
+    --hr-danger: #f87171;
+
+    --hr-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --hr-shadow-sm: 0 6px 20px -6px rgba(0, 0, 0, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --hr-shadow-md: 0 20px 46px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --hr-shadow-lg: 0 40px 84px -32px rgba(0, 0, 0, 0.88), 0 0 48px -18px rgba(79, 70, 229, 0.32);
+    --hr-shadow-glow: 0 18px 44px -18px rgba(129, 140, 248, 0.56);
+
+    --hr-blob-1: rgba(99, 102, 241, 0.28);
+    --hr-blob-2: rgba(34, 211, 238, 0.22);
+    --hr-grid-line: rgba(129, 140, 248, 0.09);
+    --hr-glare: rgba(129, 140, 248, 0.22);
+
+    /* 3D Canvas palette */
+    --hr-canvas-node: #818cf8;
+    --hr-canvas-accent: #22d3ee;
+    --hr-canvas-edge: rgba(129, 140, 248, 0.30);
+    --hr-canvas-glow: rgba(34, 211, 238, 0.26);
+    --hr-canvas-text: #e2e8f0;
+}

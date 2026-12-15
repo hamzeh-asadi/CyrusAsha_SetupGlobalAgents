@@ -1,0 +1,117 @@
+/* ==========================================================================
+   HamzehResume design system — 01. Tokens
+   Brand independent: type, geometry, motion and brand constants.
+   ========================================================================== */
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-Light.woff2') format('woff2');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-ExtraBold.woff2') format('woff2');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    /* ---- Type ---------------------------------------------------------- */
+    --hr-font-sans: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+    --hr-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+    --hr-fs-display: clamp(2.1rem, 1.35rem + 2.6vw, 3.4rem);
+    --hr-fs-h1: clamp(1.75rem, 1.2rem + 1.9vw, 2.6rem);
+    --hr-fs-h2: clamp(1.4rem, 1.1rem + 1.1vw, 1.95rem);
+    --hr-fs-h3: clamp(1.15rem, 1.02rem + 0.5vw, 1.4rem);
+    --hr-fs-body: 1rem;
+    --hr-fs-sm: 0.875rem;
+    --hr-fs-xs: 0.78rem;
+
+    --hr-lh-heading: 1.45;
+    --hr-lh-body: 1.9;
+
+    /* ---- Geometry ------------------------------------------------------ */
+    --hr-radius-xs: 8px;
+    --hr-radius-sm: 12px;
+    --hr-radius-md: 16px;
+    --hr-radius-lg: 22px;
+    --hr-radius-xl: 30px;
+    --hr-radius-pill: 999px;
+
+    --hr-space-xs: 0.35rem;
+    --hr-space-sm: 0.65rem;
+    --hr-space-md: 1rem;
+    --hr-space-lg: 1.6rem;
+    --hr-space-xl: 2.6rem;
+    --hr-space-2xl: 4rem;
+
+    --hr-container: 1180px;
+
+    /* ---- Motion -------------------------------------------------------- */
+    --hr-dur-fast: 140ms;
+    --hr-dur: 240ms;
+    --hr-dur-slow: 420ms;
+    --hr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --hr-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* ---- Brand --------------------------------------------------------- */
+    --hr-indigo: #4f46e5;
+    --hr-cobalt: #2563eb;
+    --hr-violet: #7c3aed;
+    --hr-cyan: #06b6d4;
+    --hr-teal: #14b8a6;
+    --hr-emerald: #10b981;
+    --hr-amber: #f59e0b;
+    --hr-rose: #f43f5e;
+
+    --hr-gradient: linear-gradient(125deg, #4f46e5 0%, #7c3aed 52%, #06b6d4 135%);
+    --hr-gradient-soft: linear-gradient(125deg, rgba(79, 70, 229, 0.14) 0%, rgba(124, 58, 237, 0.12) 55%, rgba(6, 182, 212, 0.11) 100%);
+    --hr-gradient-text: linear-gradient(95deg, #4f46e5 0%, #7c3aed 48%, #06b6d4 100%);
+
+    /* ---- 3D & Layering ------------------------------------------------- */
+    --hr-perspective: 1200px;
+    --hr-ease-spring: cubic-bezier(0.2, 0.85, 0.25, 1.12);
+
+    --hr-z-header: 1030;
+    --hr-z-menu: 1070;
+    --hr-z-overlay: 1080;
+    --hr-z-drawer: 1090;
+    --hr-z-toast: 1100;
+}

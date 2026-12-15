@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-mode="dark" data-theme="indigo">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمونه ورود کد | CyrusAsha</title>
+<link rel="stylesheet" href="../assets/base.css"><link rel="stylesheet" href="../assets/palettes.css"><link rel="stylesheet" href="../assets/verification-code.css">
+<style>body{background:var(--ca-bg);color:var(--ca-text);font:1rem system-ui;margin:1rem} section{max-width:38rem;margin:auto} label{display:block;font-weight:bold;margin-block:1rem .5rem} p{margin-block:.5rem 1rem} .ca-demo-error{color:var(--ca-danger)}</style>
+<section>
+<h1>ورود کد</h1>
+<p>نمونه نمایشی بدون ارسال داده یا اعتبارسنجی واقعی.</p>
+<label for="theme">پالت و حالت نمایش</label><select id="theme"><option value="dark:indigo">Indigo dark</option><option value="light:emerald">Emerald light</option><option value="dark:cyrus-gold">Cyrus Gold dark</option><option value="light:rose">Rose light</option></select><script>document.querySelector("#theme").addEventListener("change", (event) => {const [mode,theme] = event.target.value.split(":");Object.assign(document.documentElement.dataset,{mode,theme});});</script><label for="otp">کد یک‌بارمصرف</label>
+<div class="ca-code" data-kind="otp" data-length="5">
+  <input id="otp" class="ca-code__input" type="text" dir="ltr" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{5}" aria-describedby="otp-help">
+  <div class="ca-code__slots" aria-hidden="true"></div>
+</div>
+<p id="otp-help">۵ رقم. می‌توانید کد را یک‌جا جای‌گذاری کنید.</p>
+<label for="captcha">پاسخ چالش نمونه</label>
+<div class="ca-code" data-kind="captcha" data-length="5">
+  <input id="captcha" class="ca-code__input" type="text" dir="ltr" autocomplete="off" pattern="[A-Za-z0-9]{5}" aria-describedby="captcha-help captcha-error" aria-invalid="true">
+  <div class="ca-code__slots" aria-hidden="true"></div>
+</div>
+<p id="captcha-help">۵ نویسهٔ لاتین؛ بزرگی و کوچکی حروف حفظ می‌شود.</p>
+<p id="captcha-error" class="ca-demo-error">نمونهٔ حالت رد شدن پاسخ. دوباره تلاش کنید.</p>
+</section>
+<script defer src="../assets/verification-code.js"></script>
+</html>

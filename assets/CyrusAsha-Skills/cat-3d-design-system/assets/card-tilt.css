@@ -1,0 +1,9 @@
+/* Stable hit plane outside the rotating card. */
+[data-ca-tilt]{min-inline-size:0;display:grid;perspective:var(--ca-perspective,1200px)}
+[data-ca-tilt]>.ca-depth-card{transform:none;position:relative;isolation:isolate;transition:transform 240ms var(--ca-ease),box-shadow 180ms var(--ca-ease)}
+[data-ca-tilt]>.ca-depth-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at var(--tilt-x,50%) var(--tilt-y,50%),color-mix(in srgb,var(--ca-accent) 34%,transparent),transparent 62%);opacity:0;transition:opacity 180ms}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+html:not([data-ca-motion="off"]) [data-ca-tilt].is-tracking>.ca-depth-card{transform:translateY(-3px) rotateX(var(--tilt-rx,0deg)) rotateY(var(--tilt-ry,0deg));transition:box-shadow 180ms var(--ca-ease);box-shadow:var(--ca-shadow-lg)}
+html:not([data-ca-motion="off"]) [data-ca-tilt].is-tracking>.ca-depth-card::before{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){[data-ca-tilt]>.ca-depth-card,[data-ca-tilt]>.ca-depth-card::before{transition:none}}

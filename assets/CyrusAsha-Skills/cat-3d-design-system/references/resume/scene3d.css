@@ -1,0 +1,706 @@
+/* ==========================================================================
+   HamzehResume design system — 05. 3D Architectural Studio Layer
+   Zero-CDN 3D perspective stage, Monolith flip card, Skill Orbital Sphere,
+   holographic glare, laser timeline rail, and Quick-Message Studio drawer.
+   ========================================================================== */
+
+/* ---- Top Scroll Progress Bar ------------------------------------------- */
+.hr-scroll-progress {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    height: 3px;
+    z-index: calc(var(--hr-z-header) + 5);
+    pointer-events: none;
+    background: transparent;
+}
+
+.hr-scroll-progress__bar {
+    height: 100%;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: var(--hr-gradient);
+    box-shadow: 0 0 12px var(--hr-primary);
+    transition: transform 60ms linear;
+}
+
+[dir="rtl"] .hr-scroll-progress__bar {
+    transform-origin: right center;
+}
+
+/* ---- Hero 3D Architectural Stage --------------------------------------- */
+.hr-hero {
+    isolation: isolate;
+    min-height: min(760px, calc(100vh - 76px));
+    display: flex;
+    align-items: center;
+}
+
+.hr-hero__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    pointer-events: auto;
+}
+
+.hr-hero__grid-floor {
+    position: absolute;
+    inset-inline: -15%;
+    bottom: -36%;
+    height: 75%;
+    z-index: -3;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, var(--hr-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--hr-grid-line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    transform: perspective(680px) rotateX(68deg);
+    mask-image: radial-gradient(ellipse 75% 60% at 50% 42%, #000 10%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 42%, #000 10%, transparent 78%);
+}
+
+.hr-hero__vignette {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle at 70% 45%, transparent 15%, color-mix(in srgb, var(--hr-bg) 72%, transparent) 85%);
+}
+
+[dir="rtl"] .hr-hero__vignette {
+    background: radial-gradient(circle at 28% 45%, transparent 15%, color-mix(in srgb, var(--hr-bg) 72%, transparent) 85%);
+}
+
+.hr-beacon-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hr-emerald);
+    display: inline-block;
+    position: relative;
+}
+
+.hr-beacon-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.35);
+    animation: hr-beacon 2.2s ease-in-out infinite;
+}
+
+/* ---- 3D Interactive Profile Monolith ----------------------------------- */
+.hr-monolith {
+    position: relative;
+    width: min(370px, 90%);
+    perspective: 1400px;
+    margin-inline: auto;
+}
+
+.hr-monolith__stage {
+    position: relative;
+    aspect-ratio: 4 / 4.45;
+    transform-style: preserve-3d;
+}
+
+.hr-gyro-ring {
+    position: absolute;
+    inset: -26px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--hr-border-strong);
+    pointer-events: none;
+    transform-style: preserve-3d;
+}
+
+.hr-gyro-ring--1 {
+    animation: hr-orbit-3d 22s linear infinite;
+}
+
+.hr-gyro-ring--2 {
+    inset: -44px;
+    border-color: color-mix(in srgb, var(--hr-cyan) 42%, transparent);
+    animation: hr-orbit-3d-rev 30s linear infinite;
+}
+
+.hr-gyro-ring__dot {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--hr-cyan);
+    box-shadow: 0 0 14px var(--hr-cyan);
+}
+
+.hr-monolith__inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.8s var(--hr-ease-spring);
+}
+
+.hr-monolith.is-flipped .hr-monolith__inner {
+    transform: rotateY(180deg);
+}
+
+.hr-monolith__face {
+    position: absolute;
+    inset: 0;
+    border-radius: 30px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    border: 1px solid var(--hr-border-strong);
+    box-shadow: var(--hr-shadow-lg);
+    transform-style: preserve-3d;
+}
+
+.hr-monolith__face--front {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--hr-indigo) 92%, #000) 0%, var(--hr-violet) 55%, var(--hr-cyan) 140%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--hr-space-lg);
+    color: #fff;
+}
+
+.hr-monolith__face--front::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+}
+
+.hr-monolith__avatar {
+    width: 152px;
+    height: 152px;
+    border-radius: 34px;
+    overflow: hidden;
+    border: 3px solid rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 22px 45px -16px rgba(0, 0, 0, 0.45);
+    transform: translateZ(28px);
+}
+
+.hr-monolith__avatar:has(img) {
+    width: min(100%, 260px);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 24px;
+    box-shadow: 0 20px 40px -14px rgba(0, 0, 0, 0.52);
+}
+
+.hr-monolith__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hr-monolith__initials {
+    font-size: 3.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff;
+}
+
+.hr-monolith__meta {
+    margin-top: var(--hr-space-md);
+    text-align: center;
+    transform: translateZ(22px);
+}
+
+.hr-monolith__name {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.hr-monolith__tag {
+    font-size: var(--hr-fs-xs);
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 0.25rem;
+}
+
+.hr-monolith__face--back {
+    transform: rotateY(180deg);
+    background: color-mix(in srgb, var(--hr-surface) 92%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    padding: var(--hr-space-lg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.hr-monolith__back-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.7rem;
+}
+
+.hr-monolith__back-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--hr-radius-sm);
+    background: var(--hr-surface-2);
+    border: 1px solid var(--hr-border);
+    font-size: var(--hr-fs-xs);
+}
+
+.hr-monolith__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: var(--hr-space-md);
+}
+
+.hr-float-card {
+    z-index: 3;
+    transform: translateZ(52px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.hr-monolith:has(.hr-monolith__avatar img) .hr-float-card--a {
+    top: -5%;
+}
+
+.hr-monolith.is-flipped .hr-float-card {
+    opacity: 0.15;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+/* ---- Tilt & Holographic Glare ------------------------------------------ */
+[data-tilt] {
+    position: relative;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.hr-card__glare {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.28s var(--hr-ease);
+    background: radial-gradient(
+        circle 280px at var(--mx, 50%) var(--my, 50%),
+        var(--hr-glare),
+        transparent 70%
+    );
+    z-index: 2;
+}
+
+[data-tilt]:hover .hr-card__glare {
+    opacity: 1;
+}
+
+/* ---- Interactive 3D Skill Orbital Sphere ------------------------------- */
+.hr-skills-filter {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-bottom: var(--hr-space-lg);
+}
+
+.hr-skills-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    gap: var(--hr-space-xl);
+    align-items: start;
+}
+
+.hr-globe-card {
+    position: sticky;
+    top: 96px;
+    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--hr-primary-soft) 90%, transparent), var(--hr-surface) 74%);
+    border: 1px solid var(--hr-border-strong);
+    border-radius: var(--hr-radius-xl);
+    padding: var(--hr-space-lg);
+    box-shadow: var(--hr-shadow-md);
+    overflow: hidden;
+}
+
+.hr-globe-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 410px;
+    margin-inline: auto;
+}
+
+.hr-globe-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+}
+
+.hr-globe-canvas:active {
+    cursor: grabbing;
+}
+
+.hr-globe-telemetry {
+    margin-top: var(--hr-space-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: var(--hr-radius-md);
+    background: var(--hr-surface-2);
+    border: 1px solid var(--hr-border);
+    font-size: var(--hr-fs-xs);
+}
+
+.hr-skill {
+    border-radius: var(--hr-radius-xs);
+    padding-inline: 0.45rem;
+    transition: background-color var(--hr-dur) var(--hr-ease);
+}
+
+.hr-skill.is-highlighted {
+    animation: hr-skill-pulse 1.6s var(--hr-ease);
+}
+
+.hr-skill-group.is-hidden {
+    display: none;
+}
+
+/* ---- Experience 3D Laser Rail ------------------------------------------ */
+.hr-timeline__rail {
+    position: absolute;
+    inset-inline-start: 6px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--hr-border-strong);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.hr-timeline__progress {
+    width: 100%;
+    height: 100%;
+    background: var(--hr-gradient);
+    transform-origin: top center;
+    transform: scaleY(var(--timeline-progress, 0.25));
+    transition: transform 140ms linear;
+}
+
+/* ---- Isometric Project SVG Placeholder Cover --------------------------- */
+.hr-project__iso {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    position: relative;
+    background:
+        radial-gradient(circle at 22% 22%, rgba(79, 70, 229, 0.22), transparent 55%),
+        radial-gradient(circle at 80% 78%, rgba(6, 182, 212, 0.20), transparent 58%),
+        var(--hr-surface-2);
+}
+
+.hr-project__iso svg {
+    width: 78%;
+    max-width: 190px;
+    height: auto;
+    opacity: 0.88;
+    transition: transform var(--hr-dur-slow) var(--hr-ease);
+}
+
+.hr-project:hover .hr-project__iso svg {
+    transform: translateY(-4px) scale(1.05);
+}
+
+.hr-project__iso-letter {
+    position: absolute;
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: var(--hr-gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ---- Contact Topic Pills, Copy Button & Char Counter ------------------- */
+.hr-topic-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: var(--hr-space-md);
+}
+
+.hr-topic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.38rem 0.78rem;
+    border-radius: var(--hr-radius-pill);
+    border: 1px solid var(--hr-border-strong);
+    background: var(--hr-surface-2);
+    color: var(--hr-text-soft);
+    font-family: inherit;
+    font-size: var(--hr-fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--hr-dur-fast) var(--hr-ease);
+}
+
+.hr-topic-pill:hover,
+.hr-topic-pill.is-selected {
+    background: var(--hr-primary-soft);
+    border-color: var(--hr-primary);
+    color: var(--hr-primary);
+    transform: translateY(-1px);
+}
+
+.hr-field__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.hr-field__meta .hr-label {
+    margin-bottom: 0;
+}
+
+.hr-char-counter {
+    font-size: var(--hr-fs-xs);
+    color: var(--hr-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.hr-char-counter.is-ready {
+    color: var(--hr-success);
+    font-weight: 600;
+}
+
+.hr-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--hr-radius-pill);
+    border: 1px solid var(--hr-border);
+    background: var(--hr-surface);
+    color: var(--hr-text-muted);
+    font-family: inherit;
+    font-size: var(--hr-fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+    transition: all var(--hr-dur-fast) var(--hr-ease);
+}
+
+.hr-copy-btn:hover {
+    color: var(--hr-primary);
+    border-color: var(--hr-primary);
+}
+
+/* ---- Floating Action Stack & 3D Quick-Message Studio Drawer ------------ */
+.hr-fab-stack {
+    position: fixed;
+    inset-inline-end: 22px;
+    bottom: 22px;
+    z-index: var(--hr-z-drawer);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.65rem;
+}
+
+.hr-back-top {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--hr-border-strong);
+    background: color-mix(in srgb, var(--hr-surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    color: var(--hr-text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--hr-shadow-md);
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+    pointer-events: none;
+    transition: opacity var(--hr-dur) var(--hr-ease), transform var(--hr-dur) var(--hr-ease), border-color var(--hr-dur) var(--hr-ease);
+}
+
+.hr-back-top.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.hr-back-top:hover {
+    border-color: var(--hr-primary);
+    color: var(--hr-primary);
+}
+
+.hr-quick-fab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.78rem 1.2rem;
+    border-radius: var(--hr-radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: var(--hr-gradient);
+    color: #fff;
+    font-family: inherit;
+    font-size: var(--hr-fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--hr-shadow-lg);
+    transition: transform var(--hr-dur) var(--hr-ease), box-shadow var(--hr-dur) var(--hr-ease);
+}
+
+.hr-quick-fab:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 24px 48px -16px rgba(79, 70, 229, 0.8);
+}
+
+.hr-quick-drawer {
+    position: fixed;
+    inset-inline-end: 22px;
+    bottom: 84px;
+    width: min(410px, calc(100vw - 28px));
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    z-index: calc(var(--hr-z-drawer) + 1);
+    background: color-mix(in srgb, var(--hr-surface) 92%, transparent);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--hr-border-strong);
+    border-radius: var(--hr-radius-xl);
+    padding: var(--hr-space-lg);
+    box-shadow: var(--hr-shadow-lg);
+    opacity: 0;
+    transform: perspective(1000px) translateY(20px) rotateX(6deg) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.28s var(--hr-ease), transform 0.34s var(--hr-ease-spring);
+}
+
+.hr-quick-drawer.is-open {
+    opacity: 1;
+    transform: perspective(1000px) translateY(0) rotateX(0deg) scale(1);
+    pointer-events: auto;
+}
+
+.hr-quick-drawer__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: var(--hr-space-md);
+    padding-bottom: var(--hr-space-sm);
+    border-bottom: 1px solid var(--hr-border);
+}
+
+.hr-quick-drawer__status {
+    margin-bottom: var(--hr-space-sm);
+}
+
+.hr-quick-success {
+    text-align: center;
+    padding: var(--hr-space-lg) var(--hr-space-sm);
+}
+
+.hr-quick-success__icon {
+    width: 60px;
+    height: 60px;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--hr-emerald);
+    display: grid;
+    place-items: center;
+    margin-bottom: var(--hr-space-sm);
+}
+
+/* ---- Toast Notification ------------------------------------------------ */
+.hr-toast {
+    position: fixed;
+    bottom: 24px;
+    inset-inline-start: 24px;
+    z-index: var(--hr-z-toast);
+    padding: 0.65rem 1.05rem;
+    border-radius: var(--hr-radius-pill);
+    background: var(--hr-text);
+    color: var(--hr-bg);
+    font-size: var(--hr-fs-xs);
+    font-weight: 700;
+    box-shadow: var(--hr-shadow-lg);
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity var(--hr-dur) var(--hr-ease), transform var(--hr-dur) var(--hr-ease);
+}
+
+.hr-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---- Responsive 3D Adjustments ----------------------------------------- */
+@media (max-width: 1024px) {
+    .hr-skills-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hr-globe-card {
+        position: static;
+    }
+
+    .hr-globe-wrap {
+        max-width: 380px;
+    }
+}
+
+@media (max-width: 640px) {
+    .hr-monolith {
+        width: min(300px, 86%);
+    }
+
+    .hr-gyro-ring--2 {
+        display: none;
+    }
+
+    .hr-fab-stack {
+        inset-inline-end: 14px;
+        bottom: 14px;
+    }
+
+    .hr-quick-drawer {
+        inset-inline-end: 14px;
+        bottom: 74px;
+        width: calc(100vw - 28px);
+    }
+}

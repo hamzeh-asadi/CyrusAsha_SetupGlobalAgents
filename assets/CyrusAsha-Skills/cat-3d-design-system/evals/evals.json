@@ -1,0 +1,29 @@
+{
+  "skill_name": "cat-cyrusasha-design-system",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Apply CyrusAsha design to the public portfolio while adding forest dark and copper light themes.",
+      "expected_output": "Scoped semantic token mapping, same logical layout, real 3D visuals, mode/palette persistence, RTL and keyboard/reduced-motion test; no unrelated backend changes.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Use the CyrusAsha design system for an existing DCC admin dashboard.",
+      "expected_output": "Preserve permissions/routes/document workflow and compact tables while applying visual depth, token-mapped accents and intentional animations; validate mobile contrast.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Build a new bilingual website with all CyrusAsha palettes and animated 3D cards.",
+      "expected_output": "12 palette families, each light/dark, accessible explicit controls, portable style assets, responsive and simplified reduced-motion mode.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Make this existing ASP.NET Core dashboard mobile friendly, using the CyrusAsha design system and existing UI/UX skills.",
+      "expected_output": "Read companion guidance selectively; preserve original tokens and workflows; run mobile reflow and target-size checks at 320-1440, touch/keyboard focus, responsive tables, light/dark, RTL/LTR and reduced motion. Report actual coverage.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+/* Opt-in 3D layers; decorative content never carries essential information. */
+.ca-stage{position:relative;isolation:isolate;perspective:var(--ca-perspective);min-height:300px;display:grid;place-items:center;overflow:hidden;border-radius:var(--ca-radius-xl);background:radial-gradient(ellipse at 18% 22%,var(--ca-mesh-1),transparent 70%),radial-gradient(ellipse at 82% 78%,var(--ca-mesh-2),transparent 70%),var(--ca-surface)}
+.ca-stage::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(color-mix(in srgb,var(--ca-accent) 15%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ca-accent) 15%,transparent) 1px,transparent 1px);background-size:32px 32px;mask-image:radial-gradient(ellipse,black,transparent 72%);pointer-events:none}
+.ca-perspective{perspective:var(--ca-perspective)}
+.ca-depth-card{position:relative;isolation:isolate;transform-style:preserve-3d;transition:transform var(--ca-dur-slow) var(--ca-ease),box-shadow var(--ca-dur) var(--ca-ease);box-shadow:var(--ca-shadow-md)}
+.ca-depth-card::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid var(--ca-border-accent);background:linear-gradient(145deg,rgba(255,255,255,.13),transparent 36%,transparent 70%,var(--ca-accent-soft));z-index:-1;pointer-events:none}
+.ca-depth-card:focus-within{outline:2px solid var(--ca-focus-border);outline-offset:4px}
+@media(hover:hover) and (pointer:fine){.ca-depth-card:hover,.ca-depth-card:focus-within{transform:translateY(-6px) rotateX(4deg) rotateY(-4deg);box-shadow:var(--ca-shadow-lg),var(--ca-glow)}}
+.ca-orbit{position:absolute;width:78%;max-width:420px;aspect-ratio:1;border:1px solid var(--ca-border-accent);border-radius:50%;transform-style:preserve-3d;pointer-events:none;animation:ca-orbit 17s linear infinite}
+.ca-orbit--reverse{width:65%;animation:ca-orbit-reverse 21s linear infinite}
+.ca-orbit::after{content:"";position:absolute;inset-block-start:9%;inset-inline-start:12%;width:10px;height:10px;border-radius:50%;background:var(--ca-accent);box-shadow:var(--ca-glow)}
+.ca-monolith{display:grid;place-items:center;box-sizing:border-box;width:min(68%,260px);min-height:220px;padding:1.25rem;text-align:center;font-weight:700;position:relative;border-radius:var(--ca-radius-xl);color:#fff;background:var(--ca-gradient-primary);border:1px solid rgba(255,255,255,.35);box-shadow:var(--ca-shadow-lg),inset 0 1px 1px rgba(255,255,255,.36);transform:rotateX(8deg) rotateY(-10deg) translateZ(48px);animation:ca-levitate 6.2s ease-in-out infinite}
+.ca-monolith::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.2),transparent 45%)}
+.ca-beacon{width:14px;height:14px;border-radius:50%;background:var(--ca-accent);box-shadow:var(--ca-glow);animation:ca-pulse 2.6s ease-out infinite;display:inline-block}
+@keyframes ca-levitate{0%,100%{transform:rotateX(8deg) rotateY(-10deg) translate3d(0,0,42px)}50%{transform:rotateX(10deg) rotateY(-8deg) translate3d(0,-9px,58px)}}
+@keyframes ca-orbit{0%{transform:rotateX(68deg) rotateY(-16deg) rotateZ(0)}100%{transform:rotateX(68deg) rotateY(-16deg) rotateZ(360deg)}}
+@keyframes ca-orbit-reverse{0%{transform:rotateX(74deg) rotateY(22deg) rotateZ(360deg)}100%{transform:rotateX(74deg) rotateY(22deg) rotateZ(0)}}
+@keyframes ca-pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.2);opacity:1}}
+@media(max-width:640px),(pointer:coarse){.ca-stage{min-height:250px}.ca-monolith{min-height:190px;transform:none;animation:none}.ca-orbit{animation:none;transform:rotateX(60deg) rotateZ(22deg)}.ca-orbit--reverse{transform:rotateX(70deg) rotateZ(-32deg)}}
+@media(prefers-reduced-motion:reduce){.ca-stage *, .ca-orbit,.ca-monolith,.ca-beacon{animation:none!important;transition:none!important}.ca-depth-card:hover,.ca-depth-card:focus-within,.ca-monolith{transform:none}.ca-orbit{transform:rotateX(60deg) rotateZ(22deg)}}
+html[data-ca-motion="off"] .ca-orbit,html[data-ca-motion="off"] .ca-monolith,html[data-ca-motion="off"] .ca-beacon{animation:none!important}
+html[data-ca-motion="off"] .ca-depth-card:hover,html[data-ca-motion="off"] .ca-depth-card:focus-within,html[data-ca-motion="off"] .ca-monolith{transform:none}

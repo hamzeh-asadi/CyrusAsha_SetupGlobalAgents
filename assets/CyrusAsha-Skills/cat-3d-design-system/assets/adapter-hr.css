@@ -1,0 +1,15 @@
+/* Load after existing HR CSS and portable palettes.css. Accent adapter only. */
+html[data-mode]:is([data-theme="indigo"],[data-theme="teal"],[data-theme="amber"],[data-theme="rose"],[data-theme="emerald"],[data-theme="slate"],[data-theme="cyrus-gold"],[data-theme="sapphire"],[data-theme="amethyst"],[data-theme="copper"],[data-theme="forest"],[data-theme="aurora"]){
+  --hr-primary:var(--ca-accent);
+  --hr-primary-soft:color-mix(in srgb,var(--ca-accent) 14%,transparent);
+  --hr-border-strong:color-mix(in srgb,var(--ca-accent) 30%,transparent);
+  --hr-indigo:var(--ca-accent-solid);--hr-cobalt:var(--ca-accent-solid);--hr-violet:var(--ca-solid-end);--hr-cyan:var(--ca-accent-3);--hr-teal:var(--ca-accent-3);
+  --hr-gradient:var(--ca-gradient-primary);
+  --hr-gradient-text:linear-gradient(95deg,var(--ca-accent),var(--ca-accent-2),var(--ca-accent-3));
+  --hr-gradient-soft:linear-gradient(125deg,var(--ca-mesh-1),var(--ca-mesh-2));
+  --hr-blob-1:var(--ca-mesh-1);--hr-blob-2:var(--ca-mesh-2);
+  --hr-grid-line:color-mix(in srgb,var(--ca-accent) 10%,transparent);--hr-glare:color-mix(in srgb,var(--ca-accent) 18%,transparent);
+  --hr-shadow-glow:var(--ca-glow);--hr-canvas-node:var(--ca-accent);--hr-canvas-accent:var(--ca-accent-3);
+  --hr-canvas-edge:color-mix(in srgb,var(--ca-accent) 28%,transparent);--hr-canvas-glow:color-mix(in srgb,var(--ca-accent) 22%,transparent);
+}
+html[data-mode]:is([data-theme="indigo"],[data-theme="teal"],[data-theme="amber"],[data-theme="rose"],[data-theme="emerald"],[data-theme="slate"],[data-theme="cyrus-gold"],[data-theme="sapphire"],[data-theme="amethyst"],[data-theme="copper"],[data-theme="forest"],[data-theme="aurora"]) .hr-btn--primary:hover{background:var(--ca-gradient-primary-hover);box-shadow:var(--ca-glow)}

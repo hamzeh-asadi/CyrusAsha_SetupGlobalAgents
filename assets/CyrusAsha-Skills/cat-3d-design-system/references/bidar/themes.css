@@ -1,0 +1,418 @@
+/* ==========================================================================
+   BidarGeneration Design System — 02. Themes (dark + light)
+   Switched by `data-mode` on <html> (set before first paint by the inline
+   script in each layout, so there is no flash of the wrong theme).
+   `data-bs-theme` is mirrored for Bootstrap 5.3 and the Geeks template, whose
+   variables are namespaced as `--gk-*` — bridging those is what makes the
+   existing 4 Layouts / 160 views inherit the new palette without edits.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   2.1  DARK — the brand's native mode (Cyber-Luminous)
+   -------------------------------------------------------------------------- */
+:root,
+html[data-mode="dark"] {
+    color-scheme: dark;
+
+    --ds-bg: #0b1326;
+    --ds-bg-deep: #060e20;
+    --ds-surface: #131b2e;
+    --ds-surface-2: #171f33;
+    --ds-surface-3: #222a3d;
+    --ds-surface-4: #2d3449;
+    --ds-glass: rgba(19, 27, 46, 0.78);
+    --ds-glass-strong: rgba(11, 19, 38, 0.92);
+
+    --ds-text: #dae2fd;
+    --ds-text-muted: #c7c4d7;
+    --ds-text-dim: #908fa0;
+
+    --ds-border: #2d3449;
+    --ds-border-strong: #464554;
+    --ds-border-soft: rgba(144, 143, 160, 0.18);
+    /* Field / card edges. On dark the surface itself carries the contrast, so
+       these can stay identical to --ds-border. */
+    --ds-field-border: #3a4257;
+    --ds-border-card: #2d3449;
+
+    --ds-accent: #c0c1ff;          /* primary tint readable on dark */
+    --ds-accent-solid: #6366f1;
+    --ds-accent-2: #d0bcff;
+    --ds-accent-3: #4cd7f6;
+    --ds-on-accent: #ffffff;
+
+    --ds-success: #10b981;
+    --ds-warning: #f59e0b;
+    --ds-danger: #ffb4ab;
+    --ds-danger-solid: #dc2626;
+    --ds-info: #67e8f9;
+
+    --ds-focus-ring: rgba(99, 102, 241, 0.45);
+    --ds-focus-border: #a5a7ff;
+
+    --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --ds-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9);
+    --ds-shadow-lg: 0 24px 60px -28px rgba(0, 0, 0, 0.95);
+    --ds-glow: 0 0 24px -6px rgba(99, 102, 241, 0.55);
+    --ds-glow-cyan: 0 0 22px -8px rgba(6, 182, 212, 0.6);
+    --ds-inset-top: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+
+    --ds-mesh-1: rgba(30, 27, 75, 0.65);
+    --ds-mesh-2: rgba(8, 51, 68, 0.55);
+
+    /* ---- Bridge into Geeks / Bootstrap namespaced variables ------------- */
+    --gk-body-bg: var(--ds-bg);
+    --gk-body-color: var(--ds-text);
+    --gk-emphasis-color: #ffffff;
+    --gk-secondary-color: var(--ds-text-muted);
+    --gk-tertiary-bg: var(--ds-surface-2);
+    --gk-border-color: var(--ds-border);
+    --gk-border-color-translucent: rgba(255, 255, 255, 0.1);
+    --gk-card-bg: var(--ds-surface);
+    --gk-card-border-color: var(--ds-border);
+    --gk-card-cap-bg: transparent;
+    --gk-dropdown-bg: var(--ds-surface-2);
+    --gk-dropdown-border-color: var(--ds-border);
+    --gk-dropdown-link-hover-bg: rgba(99, 102, 241, 0.16);
+    --gk-dropdown-link-active-bg: rgba(99, 102, 241, 0.24);
+    --gk-dropdown-link-color: var(--ds-text);
+    --gk-input-bg: var(--ds-bg-deep);
+    --gk-input-border-color: var(--ds-border);
+    --gk-input-color: var(--ds-text);
+    --gk-link-color: var(--ds-accent);
+    --gk-link-hover-color: var(--ds-accent-3);
+    --gk-primary: var(--ds-accent-solid);
+    --gk-secondary: var(--ds-violet);
+    --gk-modal-bg: var(--ds-surface);
+    --gk-modal-border-color: var(--ds-border);
+    --gk-table-color: var(--ds-text);
+    --gk-table-bg: transparent;
+    --gk-table-border-color: var(--ds-border);
+    --gk-table-striped-bg: rgba(255, 255, 255, 0.03);
+    --gk-table-hover-bg: rgba(99, 102, 241, 0.08);
+    --gk-offcanvas-bg: var(--ds-surface);
+    --gk-list-group-bg: var(--ds-surface);
+    --gk-list-group-border-color: var(--ds-border);
+    --gk-accordion-bg: var(--ds-surface);
+    --gk-accordion-border-color: var(--ds-border);
+}
+
+/* --------------------------------------------------------------------------
+   2.2  LIGHT — frosty porcelain inversion (DESIGN.md "Light Theme Tokens")
+   -------------------------------------------------------------------------- */
+html[data-mode="light"] {
+    color-scheme: light;
+
+    --ds-bg: #f8fafc;
+    --ds-bg-deep: #ffffff;
+    --ds-surface: #ffffff;
+    --ds-surface-2: #f1f5f9;
+    --ds-surface-3: #e9eef6;
+    --ds-surface-4: #dde5ef;
+    --ds-glass: rgba(255, 255, 255, 0.82);
+    --ds-glass-strong: rgba(255, 255, 255, 0.94);
+
+    --ds-text: #0f172a;
+    --ds-text-muted: #475569;
+    --ds-text-dim: #64748b;
+
+    --ds-border: #e2e8f0;
+    --ds-border-strong: #cbd5e1;
+    --ds-border-soft: rgba(15, 23, 42, 0.08);
+    /* Light mode needs a darker hairline: #e2e8f0 on #ffffff measures ~1.1:1
+       and the field/card outline disappears on a bright screen. */
+    --ds-field-border: #b9c4d4;
+    --ds-border-card: #d5dfeb;
+
+    --ds-accent: #4f46e5;
+    --ds-accent-solid: #4f46e5;
+    --ds-accent-2: #7c3aed;
+    --ds-accent-3: #0891b2;
+    --ds-on-accent: #ffffff;
+
+    --ds-success: #047857;
+    --ds-warning: #b45309;
+    --ds-danger: #b91c1c;
+    --ds-danger-solid: #dc2626;
+    --ds-info: #0e7490;
+
+    --ds-focus-ring: rgba(79, 70, 229, 0.28);
+    --ds-focus-border: #4f46e5;
+
+    --ds-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --ds-shadow: 0 10px 30px -20px rgba(15, 23, 42, 0.35);
+    --ds-shadow-lg: 0 24px 60px -30px rgba(15, 23, 42, 0.4);
+    --ds-glow: 0 0 22px -8px rgba(79, 70, 229, 0.4);
+    --ds-glow-cyan: 0 0 20px -8px rgba(8, 145, 178, 0.35);
+    --ds-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+    --ds-mesh-1: rgba(99, 102, 241, 0.12);
+    --ds-mesh-2: rgba(6, 182, 212, 0.1);
+
+    --gk-body-bg: var(--ds-bg);
+    --gk-body-color: var(--ds-text);
+    --gk-emphasis-color: #0b1220;
+    --gk-secondary-color: var(--ds-text-muted);
+    --gk-tertiary-bg: var(--ds-surface-2);
+    --gk-border-color: var(--ds-border);
+    --gk-border-color-translucent: rgba(15, 23, 42, 0.08);
+    --gk-card-bg: var(--ds-surface);
+    --gk-card-border-color: var(--ds-border);
+    --gk-card-cap-bg: transparent;
+    --gk-dropdown-bg: var(--ds-surface);
+    --gk-dropdown-border-color: var(--ds-border);
+    --gk-dropdown-link-hover-bg: rgba(79, 70, 229, 0.09);
+    --gk-dropdown-link-active-bg: rgba(79, 70, 229, 0.14);
+    --gk-dropdown-link-color: var(--ds-text);
+    --gk-input-bg: var(--ds-bg-deep);
+    --gk-input-border-color: var(--ds-border-strong);
+    --gk-input-color: var(--ds-text);
+    --gk-link-color: var(--ds-accent);
+    --gk-link-hover-color: var(--ds-accent-2);
+    --gk-primary: var(--ds-accent-solid);
+    --gk-secondary: var(--ds-accent-2);
+    --gk-modal-bg: var(--ds-surface);
+    --gk-modal-border-color: var(--ds-border);
+    --gk-table-color: var(--ds-text);
+    --gk-table-bg: transparent;
+    --gk-table-border-color: var(--ds-border);
+    --gk-table-striped-bg: rgba(15, 23, 42, 0.02);
+    --gk-table-hover-bg: rgba(79, 70, 229, 0.05);
+    --gk-offcanvas-bg: var(--ds-surface);
+    --gk-list-group-bg: var(--ds-surface);
+    --gk-list-group-border-color: var(--ds-border);
+    --gk-accordion-bg: var(--ds-surface);
+    --gk-accordion-border-color: var(--ds-border);
+}
+
+/* System preference only applies before the inline script runs (JS disabled
+   or slow first paint). Once `data-mode` exists, it always wins. */
+@media (prefers-color-scheme: light) {
+    html:not([data-mode]) {
+        color-scheme: light;
+        --ds-bg: #f8fafc;
+        --ds-surface: #ffffff;
+        --ds-text: #0f172a;
+    }
+}
+
+/* Base surface painting: canvas + fixed ambient mesh (Layer 0 of DESIGN.md). */
+html {
+    background-color: var(--ds-bg);
+}
+
+html body {
+    background-color: transparent;
+    color: var(--ds-text);
+    font-family: var(--ds-font-sans);
+    line-height: var(--ds-lh-body);
+    transition: background-color var(--ds-dur) var(--ds-ease-out),
+                color var(--ds-dur) var(--ds-ease-out);
+}
+
+html body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(58% 52% at 100% 0%, var(--ds-mesh-1) 0%, transparent 70%),
+        radial-gradient(55% 55% at 0% 100%, var(--ds-mesh-2) 0%, transparent 72%);
+}
+
+/* --------------------------------------------------------------------------
+   2.3  Color palettes — 6 hue sets × 2 modes (redesign prompt §3-3)
+   Surfaces, text and borders keep coming from the mode blocks above; only the
+   accent family is re-declared here. Selectors are `html[data-mode][data-theme]`
+   (0,2,1) so they outrank the plain mode blocks (0,1,1) whatever the file order.
+   Measured with WCAG 2.1: white on both gradient stops >= 5.0:1, `--ds-accent`
+   on #ffffff >= 5.0:1 (light) and on #131b2e >= 9.0:1 (dark).
+   `data-theme` is set before first paint by the inline script in each Layout.
+   -------------------------------------------------------------------------- */
+
+/* ---- Indigo (corporate default) ----------------------------------------- */
+html[data-mode="dark"][data-theme="indigo"] {
+    --ds-accent: #c0c1ff;
+    --ds-accent-solid: #4f46e5;   /* white on it = 6.29:1 (fallback under the gradient) */
+    --ds-accent-2: #d0bcff;
+    --ds-accent-3: #4cd7f6;
+    --ds-gradient-primary: linear-gradient(120deg, #4f46e5 0%, #7c3aed 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #7c3aed 0%, #4338ca 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+    --ds-focus-ring: rgba(99, 102, 241, 0.45);
+    --ds-focus-border: #a5a7ff;
+    --ds-glow: 0 0 24px -6px rgba(99, 102, 241, 0.55);
+    --ds-mesh-1: rgba(30, 27, 75, 0.65);
+    --ds-mesh-2: rgba(8, 51, 68, 0.55);
+}
+
+html[data-mode="light"][data-theme="indigo"] {
+    --ds-accent: #4f46e5;
+    --ds-accent-solid: #4f46e5;
+    --ds-accent-2: #7c3aed;
+    --ds-accent-3: #0891b2;
+    --ds-gradient-primary: linear-gradient(120deg, #4f46e5 0%, #7c3aed 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #7c3aed 0%, #4338ca 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+    --ds-focus-ring: rgba(79, 70, 229, 0.28);
+    --ds-focus-border: #4f46e5;
+    --ds-glow: 0 0 22px -8px rgba(79, 70, 229, 0.4);
+    --ds-mesh-1: rgba(99, 102, 241, 0.12);
+    --ds-mesh-2: rgba(6, 182, 212, 0.1);
+}
+
+/* ---- Teal (storefront) -------------------------------------------------- */
+html[data-mode="dark"][data-theme="teal"] {
+    --ds-accent: #5eead4;
+    --ds-accent-solid: #0f766e;   /* white on it = 5.47:1 */
+    --ds-accent-2: #99f6e4;
+    --ds-accent-3: #67e8f9;
+    --ds-gradient-primary: linear-gradient(120deg, #0f766e 0%, #0e7490 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #0e7490 0%, #115e59 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #0f766e 0%, #0e7490 100%);
+    --ds-focus-ring: rgba(20, 184, 166, 0.45);
+    --ds-focus-border: #5eead4;
+    --ds-glow: 0 0 24px -6px rgba(13, 148, 136, 0.55);
+    --ds-mesh-1: rgba(13, 148, 136, 0.3);
+    --ds-mesh-2: rgba(8, 51, 68, 0.5);
+}
+
+html[data-mode="light"][data-theme="teal"] {
+    --ds-accent: #0f766e;
+    --ds-accent-solid: #0f766e;
+    --ds-accent-2: #115e59;
+    --ds-accent-3: #0e7490;
+    --ds-gradient-primary: linear-gradient(120deg, #0f766e 0%, #0e7490 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #0e7490 0%, #115e59 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #0f766e 0%, #0e7490 100%);
+    --ds-focus-ring: rgba(15, 118, 110, 0.25);
+    --ds-focus-border: #0f766e;
+    --ds-glow: 0 0 22px -8px rgba(15, 118, 110, 0.35);
+    --ds-mesh-1: rgba(20, 184, 166, 0.14);
+    --ds-mesh-2: rgba(13, 148, 136, 0.1);
+}
+
+/* ---- Amber (education) -------------------------------------------------- */
+html[data-mode="dark"][data-theme="amber"] {
+    --ds-accent: #fcd34d;
+    --ds-accent-solid: #b45309;
+    --ds-accent-2: #fde68a;
+    --ds-accent-3: #fbbf24;
+    --ds-gradient-primary: linear-gradient(120deg, #b45309 0%, #92400e 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #92400e 0%, #78350f 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #b45309 0%, #92400e 100%);
+    --ds-focus-ring: rgba(245, 158, 11, 0.45);
+    --ds-focus-border: #fcd34d;
+    --ds-glow: 0 0 24px -6px rgba(217, 119, 6, 0.5);
+    --ds-mesh-1: rgba(146, 64, 14, 0.38);
+    --ds-mesh-2: rgba(180, 83, 9, 0.28);
+}
+
+html[data-mode="light"][data-theme="amber"] {
+    --ds-accent: #b45309;
+    --ds-accent-solid: #b45309;
+    --ds-accent-2: #92400e;
+    --ds-accent-3: #a16207;
+    --ds-gradient-primary: linear-gradient(120deg, #b45309 0%, #92400e 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #92400e 0%, #78350f 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #b45309 0%, #92400e 100%);
+    --ds-focus-ring: rgba(180, 83, 9, 0.25);
+    --ds-focus-border: #b45309;
+    --ds-glow: 0 0 22px -8px rgba(180, 83, 9, 0.35);
+    --ds-mesh-1: rgba(251, 191, 36, 0.2);
+    --ds-mesh-2: rgba(180, 83, 9, 0.1);
+}
+
+/* ---- Rose (modern) ------------------------------------------------------ */
+html[data-mode="dark"][data-theme="rose"] {
+    --ds-accent: #fda4af;
+    --ds-accent-solid: #be123c;
+    --ds-accent-2: #fecdd3;
+    --ds-accent-3: #fb7185;
+    --ds-gradient-primary: linear-gradient(120deg, #be123c 0%, #9f1239 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #9f1239 0%, #881337 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #be123c 0%, #9f1239 100%);
+    --ds-focus-ring: rgba(244, 63, 94, 0.45);
+    --ds-focus-border: #fda4af;
+    --ds-glow: 0 0 24px -6px rgba(190, 18, 60, 0.55);
+    --ds-mesh-1: rgba(190, 18, 60, 0.32);
+    --ds-mesh-2: rgba(159, 18, 57, 0.28);
+}
+
+html[data-mode="light"][data-theme="rose"] {
+    --ds-accent: #be123c;
+    --ds-accent-solid: #be123c;
+    --ds-accent-2: #9f1239;
+    --ds-accent-3: #e11d48;
+    --ds-gradient-primary: linear-gradient(120deg, #be123c 0%, #9f1239 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #9f1239 0%, #881337 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #be123c 0%, #9f1239 100%);
+    --ds-focus-ring: rgba(190, 18, 60, 0.25);
+    --ds-focus-border: #be123c;
+    --ds-glow: 0 0 22px -8px rgba(190, 18, 60, 0.35);
+    --ds-mesh-1: rgba(244, 63, 94, 0.16);
+    --ds-mesh-2: rgba(190, 18, 60, 0.1);
+}
+
+/* ---- Emerald (natural) -------------------------------------------------- */
+html[data-mode="dark"][data-theme="emerald"] {
+    --ds-accent: #6ee7b7;
+    --ds-accent-solid: #047857;   /* white on it = 5.48:1 */
+    --ds-accent-2: #a7f3d0;
+    --ds-accent-3: #34d399;
+    --ds-gradient-primary: linear-gradient(120deg, #047857 0%, #065f46 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #065f46 0%, #064e3b 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #047857 0%, #065f46 100%);
+    --ds-focus-ring: rgba(16, 185, 129, 0.45);
+    --ds-focus-border: #6ee7b7;
+    --ds-glow: 0 0 24px -6px rgba(5, 150, 105, 0.55);
+    --ds-mesh-1: rgba(5, 150, 105, 0.3);
+    --ds-mesh-2: rgba(6, 95, 70, 0.35);
+}
+
+html[data-mode="light"][data-theme="emerald"] {
+    --ds-accent: #047857;
+    --ds-accent-solid: #047857;
+    --ds-accent-2: #065f46;
+    --ds-accent-3: #059669;
+    --ds-gradient-primary: linear-gradient(120deg, #047857 0%, #065f46 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #065f46 0%, #064e3b 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #047857 0%, #065f46 100%);
+    --ds-focus-ring: rgba(4, 120, 87, 0.25);
+    --ds-focus-border: #047857;
+    --ds-glow: 0 0 22px -8px rgba(4, 120, 87, 0.35);
+    --ds-mesh-1: rgba(16, 185, 129, 0.16);
+    --ds-mesh-2: rgba(4, 120, 87, 0.1);
+}
+
+/* ---- Slate (professional) ----------------------------------------------- */
+html[data-mode="dark"][data-theme="slate"] {
+    --ds-accent: #cbd5e1;
+    --ds-accent-solid: #475569;
+    --ds-accent-2: #e2e8f0;
+    --ds-accent-3: #94a3b8;
+    --ds-gradient-primary: linear-gradient(120deg, #334155 0%, #1e293b 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #1e293b 0%, #0f172a 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #334155 0%, #1e293b 100%);
+    --ds-focus-ring: rgba(100, 116, 139, 0.5);
+    --ds-focus-border: #cbd5e1;
+    --ds-glow: 0 0 24px -6px rgba(71, 85, 105, 0.55);
+    --ds-mesh-1: rgba(51, 65, 85, 0.5);
+    --ds-mesh-2: rgba(30, 41, 59, 0.45);
+}
+
+html[data-mode="light"][data-theme="slate"] {
+    --ds-accent: #334155;
+    --ds-accent-solid: #334155;
+    --ds-accent-2: #1e293b;
+    --ds-accent-3: #475569;
+    --ds-gradient-primary: linear-gradient(120deg, #334155 0%, #1e293b 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #1e293b 0%, #0f172a 100%);
+    --ds-gradient-metric: linear-gradient(90deg, #334155 0%, #1e293b 100%);
+    --ds-focus-ring: rgba(51, 65, 85, 0.25);
+    --ds-focus-border: #334155;
+    --ds-glow: 0 0 22px -8px rgba(51, 65, 85, 0.3);
+    --ds-mesh-1: rgba(100, 116, 139, 0.14);
+    --ds-mesh-2: rgba(51, 65, 85, 0.1);
+}

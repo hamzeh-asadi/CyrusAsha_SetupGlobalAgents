@@ -862,6 +862,100 @@ $CollectSources = @(
     (Join-Path $env:USERPROFILE ".copilot")
 ) | Select-Object -Unique
 
+function Find-AdditionalAgentHomes {
+    param([string[]]$Roots, [string]$Central)
+    $known='(?i)^\.?(@codebufffreebuff-desktop|aider|amazonq|antigravity|claude|cline|codebuff|codeium|codex|continue|copilot|cursor|freebuff|free-pi|gemini|goose|hermes|junie|minimax|opencode|perch|pi|qwenwork|roo|trae|windsurf|workbuddy)[ _-]*(terminal|desktop|ai)?$'
+    $exclude='(?i)^(\.agents|\.git|\.vs|\.cache|cache|temp|tmp|repos|repositories|sharedcache|backup|backups|resources|app\.asar\.unpacked|plugins|connectors|[^\\]*marketplace[^\\]*|extensions|plugins[-_](example|sample|fixture|test)s?|examples?|samples?|fixtures?|tests?|templates?|demos?|__tests__|node_modules|bin|obj|build|dist|windows|winsxs|system32|system volume information|\$recycle\.bin|windowsapps|msocache|recovery|programdata|installer|package cache|shadercache|gpuCache|.*\.before-agent-link-.*)$'
+    if(-not $Roots){
+        $Roots=@([IO.DriveInfo]::GetDrives() | Where-Object {$_.IsReady -and $_.DriveType -eq 'Fixed'} | ForEach-Object {$_.RootDirectory.FullName})
+    }
+    $centralPath=[IO.Path]::GetFullPath($Central).TrimEnd('\')
+    $temps=@($env:TEMP,$env:TMP)|Where-Object {$_}|ForEach-Object {[IO.Path]::GetFullPath($_).TrimEnd('\')}
+    foreach($root in $Roots){
+        $queue=New-Object 'System.Collections.Generic.Queue[object]'
+        $queue.Enqueue(@($root,0))
+        $count=0; $depthLimit=$false
+        while($queue.Count -and $count -lt 30000){
+        $entry=$queue.Dequeue();$item=Get-Item -LiteralPath $entry[0] -Force -ErrorAction SilentlyContinue;$count++
+        if(-not $item -or -not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Name -match $exclude){continue}
+        $here=$item.FullName.TrimEnd('\')
+        if($here -eq $centralPath -or @($temps|Where-Object {$here -eq $_ -or $here.StartsWith($_+'\',[StringComparison]::OrdinalIgnoreCase)}).Count){continue}
+        $entries=@(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction SilentlyContinue)
+        if($entries.Name -match '(?i)^(\.git|\.hg|\.svn|.+\.slnx?|.+\.csproj|pyproject\.toml|package\.json|Cargo\.toml|go\.mod)$'){continue}
+        $recognized=($item.Name -match $known) -or ($item.Name -in 'agent','config','userdata' -and $item.Parent -and $item.Parent.Name -match $known)
+        $hasConfig=[bool]($entries.Name -match '^(settings\.json|config\.(toml|yaml|json)|mcp(_config|-tool-list)?\.json|\.mcp\.json)$')
+        $bareExe=[bool]($entries.Name -match '(?i)\.exe$')
+        if(($recognized -or $hasConfig) -and (-not $bareExe -or $hasConfig)){
+            $valid=$false
+            foreach($sub in @($entries|Where-Object {$_.PSIsContainer -and $_.Name -in 'skills','agents','subagents' -and -not($_.Attributes -band [IO.FileAttributes]::ReparsePoint)})){
+                $children=@(Get-ChildItem -LiteralPath $sub.FullName -Force -ErrorAction SilentlyContinue|Where-Object {-not($_.Attributes -band [IO.FileAttributes]::ReparsePoint)})
+                if($sub.Name -eq 'skills'){
+                    if(($children.Name -contains 'SKILL.md') -or @($children | Where-Object {$_.PSIsContainer -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf)}).Count){$valid=$true}
+                }elseif($children.Name -match '(?i)\.(md|toml|yaml|yml|json)$'){$valid=$true}
+            }
+            if($valid){$item.FullName}
+        }
+        $childrenToScan=@($entries|Where-Object {$_.PSIsContainer -and -not($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $_.Name -notmatch $exclude})
+        if($entry[1] -ge 7 -and $childrenToScan.Count){$depthLimit=$true}
+        if($entry[1] -lt 7){foreach($child in $childrenToScan){
+            $queue.Enqueue(@($child.FullName,($entry[1]+1)))
+        }}
+    }
+        if($queue.Count -or $depthLimit){Write-Warning "Additional drive discovery bounded at depth 7 or 30000 directories for $root; some directories were not searched."}
+    }
+}
+
+function Add-AdditionalAgentResourceLink {
+    param([string]$LocalPath, [string]$CentralPath, [switch]$Link)
+    $item=Get-Item -LiteralPath $LocalPath -Force -ErrorAction SilentlyContinue
+    if(-not $item -or -not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){return}
+    $centralItem=Get-Item -LiteralPath $CentralPath -Force -ErrorAction SilentlyContinue
+    if(-not $centralItem -or -not $centralItem.PSIsContainer -or ($centralItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){return}
+    $queue=New-Object 'System.Collections.Generic.Queue[string]'
+    $queue.Enqueue($item.FullName)
+    $entries=New-Object 'System.Collections.Generic.List[object]'
+    while($queue.Count){
+        foreach($entry in Get-ChildItem -LiteralPath ($queue.Dequeue()) -Force -ErrorAction Stop){
+            if($entry.Attributes -band [IO.FileAttributes]::ReparsePoint){Write-Warning "Resource contains link; local folder preserved: $LocalPath";return}
+            $entries.Add($entry)
+            if($entry.PSIsContainer){$queue.Enqueue($entry.FullName)}
+        }
+    }
+    foreach($entry in $entries){
+        $relative=$entry.FullName.Substring($item.FullName.Length).TrimStart('\')
+        $destination=$CentralPath
+        foreach($part in ($relative -split '\\')){
+            $destination=Join-Path $destination $part
+            $target=Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue
+            if($target -and ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)){Write-Warning "Central resource contains link; local folder preserved: $LocalPath";return}
+        }
+        if(-not $Link){
+            if(-not $target){
+                if($entry.PSIsContainer){[IO.Directory]::CreateDirectory($destination)|Out-Null}
+                else{[IO.File]::Copy($entry.FullName,$destination,$false)}
+            }
+            continue
+        }
+        if(-not $target -or $entry.PSIsContainer -ne $target.PSIsContainer -or (-not $entry.PSIsContainer -and (Get-FileHash -LiteralPath $entry.FullName).Hash -ne (Get-FileHash -LiteralPath $destination).Hash)){
+            Write-Warning "Local customization preserved, not linked: $LocalPath"
+            return
+        }
+    }
+    if($Link){
+        $backup=$LocalPath+'.before-agent-link-'+[guid]::NewGuid().ToString('N')
+        [IO.Directory]::Move($LocalPath,$backup)
+        try{
+            $junction=New-Item -ItemType Junction -Path $LocalPath -Target $CentralPath -ErrorAction Stop
+            if($junction.LinkType -ne 'Junction' -or @($junction.Target)[0] -ne $CentralPath){throw 'Junction verification failed'}
+        }catch{
+            if(-not(Get-Item -LiteralPath $LocalPath -Force -ErrorAction SilentlyContinue)){[IO.Directory]::Move($backup,$LocalPath)}
+            throw
+        }
+    }
+}
+$AdditionalAgentHomes = @(Find-AdditionalAgentHomes -Central $CentralDir | Where-Object {$_ -notin $CollectSources} | Select-Object -Unique)
+$CollectSources += $AdditionalAgentHomes
+
 $CollectSubDirs = @("skills", "rules", "agents", "commands", "hooks")
 
 foreach ($SourceBase in $CollectSources) {
@@ -875,6 +969,15 @@ foreach ($SourceBase in $CollectSources) {
     }
 
     Write-Host "  -> Scanning: $SourceBase" -ForegroundColor Cyan
+
+    if ($SourceBase -in $AdditionalAgentHomes) {
+        foreach ($sub in @($CollectSubDirs)+@('subagents')) {
+            $kind=if($sub -eq 'subagents'){'agents'}else{$sub}
+            try{Add-AdditionalAgentResourceLink -LocalPath (Join-Path $SourceBase $sub) -CentralPath (Join-Path $CentralDir $kind)}
+            catch{Write-Warning ("Additional resource preserved: "+$_.Exception.Message)}
+        }
+        continue # Keep manually configured native MCP and instruction files untouched.
+    }
 
     foreach ($sub in $CollectSubDirs) {
         $SrcSub = Join-Path $SourceBase $sub
@@ -967,7 +1070,16 @@ $AgentHomes = @(
     (Join-Path $env:APPDATA     "Codeium\Windsurf")
 ) | Select-Object -Unique
 
-foreach ($AgentBase in $AgentHomes) {
+$AgentHomesForLinking = @($AgentHomes) + @($AdditionalAgentHomes | Where-Object {$_ -notin $AgentHomes})
+foreach ($AgentBase in $AgentHomesForLinking) {
+    if ($AgentBase -in $AdditionalAgentHomes) {
+        foreach ($sub in @($CollectSubDirs)+@('subagents')) {
+            $kind=if($sub -eq 'subagents'){'agents'}else{$sub}
+            try{Add-AdditionalAgentResourceLink -LocalPath (Join-Path $AgentBase $sub) -CentralPath (Join-Path $CentralDir $kind) -Link}
+            catch{Write-Warning ("Additional resource link not changed: "+$_.Exception.Message)}
+        }
+        continue
+    }
     Set-DirectoryJunction     -Target $SkillsDir   -LinkPath (Join-Path $AgentBase "skills")
     Set-DirectoryJunction     -Target $RulesDir    -LinkPath (Join-Path $AgentBase "rules")
     Set-DirectoryJunction     -Target $AgentsDir   -LinkPath (Join-Path $AgentBase "agents")

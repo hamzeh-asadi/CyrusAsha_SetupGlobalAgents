@@ -1,0 +1,15 @@
+/* Load after existing BG theme stylesheet and palettes.css. Leaves mode and Geeks/Bootstrap bridges intact. */
+html[data-mode]:is([data-theme="indigo"],[data-theme="teal"],[data-theme="amber"],[data-theme="rose"],[data-theme="emerald"],[data-theme="slate"],[data-theme="cyrus-gold"],[data-theme="sapphire"],[data-theme="amethyst"],[data-theme="copper"],[data-theme="forest"],[data-theme="aurora"]){
+  --ds-accent:var(--ca-accent);
+  --ds-accent-solid:var(--ca-accent-solid);
+  --ds-accent-2:var(--ca-accent-2);
+  --ds-accent-3:var(--ca-accent-3);
+  --ds-gradient-primary:var(--ca-gradient-primary);
+  --ds-gradient-primary-hover:var(--ca-gradient-primary-hover);
+  --ds-gradient-metric:var(--ca-gradient-metric);
+  --ds-focus-ring:var(--ca-focus-ring);
+  --ds-focus-border:var(--ca-focus-border);
+  --ds-glow:var(--ca-glow);
+  --ds-mesh-1:var(--ca-mesh-1);
+  --ds-mesh-2:var(--ca-mesh-2);
+}

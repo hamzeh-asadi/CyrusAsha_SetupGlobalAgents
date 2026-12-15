@@ -1,0 +1,86 @@
+/* ==========================================================================
+   BidarGeneration Design System — 01. Tokens
+   Source of truth: DESIGN.md ("Cyber-Luminous Neomorphic Edu").
+   NOTE: DESIGN.md's front-matter surface tokens (#0b1326 family) and its prose
+   (#0B0F19 / #0F172A) disagree. Front-matter wins because it is the machine
+   readable contract; the prose hex values are only used for the ambient mesh.
+   --------------------------------------------------------------------------
+   Load order: tokens.css -> themes.css -> components.css -> motion.css
+   ========================================================================== */
+
+:root {
+    /* ---- Type ---------------------------------------------------------- */
+    /* Project already ships IRANSans-web via the Geeks template; no new font
+       files are bundled (prompt §3-5: reuse existing fonts). JetBrains Mono is
+       used for numbers/labels with a platform monospace fallback. */
+    --ds-font-sans: 'IRANSans-web', 'IRANSans', 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+    --ds-font-display: var(--ds-font-sans);
+    --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Persian script needs taller leading than the Latin spec. */
+    --ds-lh-heading: 1.35;
+    --ds-lh-body: 1.8;
+
+    --ds-fs-headline-xl: clamp(2rem, 1.15rem + 2.8vw, 3rem);   /* 32 -> 48px */
+    --ds-fs-headline-lg: clamp(1.625rem, 1.1rem + 1.8vw, 2.25rem);
+    --ds-fs-headline-md: clamp(1.25rem, 1.05rem + 0.8vw, 1.5rem);
+    --ds-fs-headline-sm: 1.25rem;
+    --ds-fs-body-lg: 1.125rem;
+    --ds-fs-body-md: 0.9375rem;
+    --ds-fs-body-sm: 0.8125rem;
+    --ds-fs-label-md: 0.8125rem;
+    --ds-fs-label-sm: 0.6875rem;
+
+    /* ---- Geometry ------------------------------------------------------ */
+    --ds-radius-xs: 0.25rem;
+    --ds-radius-sm: 0.5rem;   /* 8px  — base components */
+    --ds-radius-md: 0.75rem;  /* 12px */
+    --ds-radius-lg: 1rem;     /* 16px — structural cards */
+    --ds-radius-xl: 1.5rem;   /* 24px — modals / hero */
+    --ds-radius-pill: 9999px;
+
+    --ds-space-xs: 0.25rem;
+    --ds-space-sm: 0.5rem;
+    --ds-space-md: 1rem;
+    --ds-space-lg: 1.5rem;
+    --ds-space-xl: 2.5rem;
+
+    /* ---- Motion -------------------------------------------------------- */
+    --ds-dur-instant: 90ms;
+    --ds-dur-fast: 150ms;
+    --ds-dur: 220ms;
+    --ds-dur-slow: 340ms;
+    --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ds-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+    --ds-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* ---- Brand constants (mode independent) ---------------------------- */
+    --ds-indigo: #6366f1;
+    --ds-indigo-dark: #494bd6;
+    --ds-violet: #8b5cf6;
+    --ds-cyan: #06b6d4;
+    --ds-emerald: #10b981;
+    --ds-amber: #f59e0b;
+    --ds-rose: #f43f5e;
+    --ds-danger: #ef4444;
+
+    /* NOTE: DESIGN.md specifies #6366F1 -> #8B5CF6 for the primary gradient, but
+       white text on those endpoints measures 4.47:1 / 4.23:1 — below WCAG AA
+       (4.5:1). The gradient therefore uses the next indigo/violet stops
+       (#4F46E5 -> #7C3AED, measured 6.29:1 / 5.70:1); the original hues stay in
+       --ds-indigo / --ds-violet for glows, borders and accents. */
+    --ds-gradient-primary: linear-gradient(120deg, #4f46e5 0%, #7c3aed 100%);
+    --ds-gradient-primary-hover: linear-gradient(120deg, #7c3aed 0%, #4338ca 100%);
+    --ds-gradient-metric: linear-gradient(90deg, var(--ds-indigo) 0%, var(--ds-cyan) 100%);
+    --ds-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+
+    --ds-ring-width: 3px;
+    --ds-z-nav: 1030;
+    --ds-z-overlay: 1080;
+}
+
+/* Opt-in 3D container. Children may use translateZ without a new perspective. */
+.ds-perspective {
+    perspective: 1200px;
+    perspective-origin: 50% 50%;
+}
