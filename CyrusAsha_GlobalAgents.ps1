@@ -759,7 +759,6 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
         @{ Name = "claude-seo";                     Url = "https://github.com/AgriciDaniel/claude-seo.git" },
         @{ Name = "strix";                          Url = "https://github.com/usestrix/strix.git" },
         @{ Name = "ruflo";                          Url = "https://github.com/ruvnet/ruflo.git" },
-        @{ Name = "agency-agents";                  Url = "https://github.com/msitarzewski/agency-agents.git" },
         @{ Name = "deer-flow";                      Url = "https://github.com/bytedance/deer-flow.git" },
         @{ Name = "diagram-design";                 Url = "https://github.com/cathrynlavery/diagram-design.git" },
         @{ Name = "awesome-claude-design";          Url = "https://github.com/VoltAgent/awesome-claude-design.git" },

@@ -157,7 +157,6 @@ The script automatically clones (or updates via `git pull` on subsequent runs) t
 |:---|:---|:---|
 | `everything-claude-code` | [WorldFlowAI/everything-claude-code](https://github.com/WorldFlowAI/everything-claude-code.git) | Comprehensive toolkit including specialized agents, slash commands, skills, rules, and automation hooks. |
 | `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo.git) | Harness framework for agent swarms, adaptive memory, and intelligent model routing. |
-| `agency-agents` | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents.git) | Complete collection of specialized agents (frontend architect, backend, project manager, security, marketing, ...). |
 | `deer-flow` | [bytedance/deer-flow](https://github.com/bytedance/deer-flow.git) | Super-agent and harness framework by ByteDance for deep research, coding, and automation. |
 | `ECC` *(جدید)* | [affaan-m/ECC](https://github.com/affaan-m/ECC.git) | Agent harness performance optimization system, memory, instincts, and research-first workflows. |
 | `awesome-harness-engineering` | [yenanjing/awesome-harness-engineering](https://github.com/yenanjing/awesome-harness-engineering.git) | Directory and reference for harness engineering, architecture patterns, and agent evaluation. |
