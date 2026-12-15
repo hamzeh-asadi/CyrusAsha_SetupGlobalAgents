@@ -3,11 +3,13 @@
 param(
     [ValidateSet('Scan','Plan','Apply')][string]$Mode='Plan',
     [string]$CentralRoot,
+    [string]$RepoCacheRoot,
     [string]$ScanRoots,
-    [string[]]$WorkspaceRoots=@('D:\MyHdd\VS-Project'),
+    [string[]]$WorkspaceRoots=@(),
     [switch]$ListAgents,
     [switch]$SkipRepoSync,
     [switch]$SyncRepos,
+    [string[]]$RepositoryNames=@(),
     [switch]$RepairProjectLinks,
     [switch]$LinkAgents,
     [switch]$RepairOnly,
@@ -23,6 +25,10 @@ $ErrorActionPreference='Stop'
 if($CleanupCache){throw 'Cache deletion is intentionally disabled. Inspect and reclaim it separately.'}
 if($ListAgents){$Mode='Scan'}
 $central=Get-GaCentral $CentralRoot
+$repoCache=Get-GaRepoCache -Central $central -Explicit $RepoCacheRoot
+$WorkspaceRoots=@(Get-GaWorkspaceRoots -Central $central -Explicit $WorkspaceRoots)
+Write-Host "Repository cache (no download unless Apply + SyncRepos): $repoCache"
+Write-Host "Workspace roots: $($WorkspaceRoots -join '; ')"
 $apply=$Mode -eq 'Apply'
 $extra=@()
 foreach($raw in @($ScanRoots,$env:CYRUSAHA_SCAN_ROOTS,$env:GLOBAL_AGENTS_SCAN_ROOTS)){
@@ -43,7 +49,7 @@ foreach($path in $links){
     if($status -ne 'Healthy'){$repairs += [pscustomobject]@{path=$path;status=$status}}
 }
 $repairs | Format-Table -AutoSize
-if($Mode -eq 'Scan' -or $RepairOnly){return}
+if($Mode -eq 'Scan' -or $RepairOnly){if($apply){$null=Set-GaLocationRecord -Central $central -RepoCache $repoCache -WorkspaceRoots $WorkspaceRoots};return}
 $changes=New-Object 'System.Collections.Generic.List[object]'
 $mcpFiles=New-Object 'System.Collections.Generic.List[string]'
 $native=New-Object 'System.Collections.Generic.List[object]'
@@ -96,10 +102,20 @@ if(Test-Path -LiteralPath $bundled){foreach($entry in @(Merge-GaTree $bundled (J
 if($SyncRepos -and -not $SkipRepoSync){
     # Only explicit opt-in fetches skill source repositories, never runs an installer.
     $repos=Import-PowerShellDataFile (Join-Path $PSScriptRoot 'GlobalAgents.Repositories.psd1')
-    $cache=Join-Path $central '.cache\repos'
+    if($RepositoryNames.Count){
+        $unknown=@($RepositoryNames|Where-Object{$_ -notin @($repos.Repositories.Name)})
+        if($unknown.Count){throw "Unknown repository names: $($unknown -join ', ')"}
+        $repos.Repositories=@($repos.Repositories|Where-Object{$_.Name -in $RepositoryNames})
+    }
+    $cache=$repoCache
     foreach($repo in $repos.Repositories){
         $name=if($repo.SkillPath){'CyrusAsha-skill-'+$repo.Name}else{$repo.Name}
         $dir=Join-Path $cache $name
+        if(-not $apply){
+            if(Test-Path -LiteralPath (Join-Path $dir '.git')){Write-Host "[CACHE] Would reuse existing repository: $dir"}
+            elseif(-not(Test-Path -LiteralPath $dir)){Write-Host "[PLAN] Would fetch missing repository only on Apply: $dir";continue}
+            else{Write-Warning "Non-repository cache preserved: $dir";continue}
+        }
         if($apply){
             if(Test-Path -LiteralPath $dir){
                 if(-not(Test-Path -LiteralPath (Join-Path $dir '.git'))){Write-Warning "Non-repository cache preserved: $dir";continue}
@@ -160,8 +176,10 @@ if($apply){
             [IO.File]::Replace($stage,$dest,($dest+'.before-'+[guid]::NewGuid().ToString('N')))
         }else{[IO.File]::Copy($src,$dest,$false)}
     }
+    $locationRecord=Set-GaLocationRecord -Central $central -RepoCache $repoCache -WorkspaceRoots $WorkspaceRoots
+    Write-Host "Project-readable cache location: $locationRecord"
     # Report outside temp; no credentials or MCP values in the manifest.
-    $report=[pscustomobject]@{version='1.5.0';central=$central;count=$homes.Count;generatedAt=(Get-Date).ToString('o');agents=$homes;installedCandidates=$installed;projectLinks=$repairs;resourceChanges=@($changes.ToArray());mcpChanges=$mcp;nativeMcp=@($native.ToArray());mcpCoverage=$coverage;centralMcpNames=$catalogNames}
+    $report=[pscustomobject]@{version='1.5.0';central=$central;repositoryCache=$repoCache;locationRecord=$locationRecord;workspaceRoots=$WorkspaceRoots;count=$homes.Count;generatedAt=(Get-Date).ToString('o');agents=$homes;installedCandidates=$installed;projectLinks=$repairs;resourceChanges=@($changes.ToArray());mcpChanges=$mcp;nativeMcp=@($native.ToArray());mcpCoverage=$coverage;centralMcpNames=$catalogNames}
     $report|ConvertTo-Json -Depth 12|Set-Content -LiteralPath (Join-Path $central 'agents-manifest-v1.5.json') -Encoding UTF8
 }
 Write-Host 'No MCP process, package installer, or browser download was invoked. Existing conflicting files and configurations are preserved.'

@@ -42,7 +42,7 @@ When running within **Antigravity** or **Gemini CLI**:
 - `skills/`, `rules/`, and `commands/` are automatically available in this workspace via the local `.agents` Junction.
 
 ## 2. Terminal & Sandbox Guidelines for Windows
-- **Filesystem Access**: In standard sandbox mode on Windows, PowerShell process isolation may restrict execution outside drive `C:`. Use built-in filesystem tools (`read_file`, `write_file`, `edit_file`) for all operations across drives (such as `D:\MyHdd\...`).
+- **Filesystem Access**: Read the project-local location record and honor filesystem permissions. Installation and project roots may be on any local drive.
 - **Elevated Execution**: Windows Junction creation and profile changes require elevated user approval or `-ExecutionPolicy Bypass`. The launcher `CyrusAsha_SetupGlobalAgents.cmd` handles this cleanly for end users.
 
 ## 3. Core Directives for Gemini / Antigravity

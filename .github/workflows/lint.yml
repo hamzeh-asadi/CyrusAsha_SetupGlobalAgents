@@ -2,41 +2,41 @@ name: PowerShell Lint & Validation
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: windows-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Run PSScriptAnalyzer
         shell: pwsh
         run: |
-          Set-PSRepository -Name 'PSGallery' -InstallationPolicy Trusted
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
-          $results = Invoke-ScriptAnalyzer -Path ./ -Recurse -Severity Error, Warning
-          if ($results) {
-            $results | Format-Table -AutoSize
-            $errors = $results | Where-Object { $_.Severity -eq 'Error' }
-            if ($errors.Count -gt 0) {
-              Write-Error "PSScriptAnalyzer encountered $($errors.Count) errors."
-              exit 1
-            }
-          } else {
-            Write-Host "PSScriptAnalyzer: All checks passed with zero errors or warnings." -ForegroundColor Green
-          }
+          $results = @(Invoke-ScriptAnalyzer -Path ./ -Recurse -Severity Error, Warning)
+          if ($results.Count) { $results | Format-Table -AutoSize }
+          $errors = @($results | Where-Object Severity -eq Error)
+          if ($errors.Count) { throw "PSScriptAnalyzer encountered $($errors.Count) errors." }
 
-  design-skill-sync:
+  test-windows-powershell:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
-      - name: Test safe resource sync, MCP merge, and linkage
-        shell: ${{ matrix.shell }}
+      - name: Test safe setup in Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/safe-global-agents.Tests.ps1
+
+  test-powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test safe setup in PowerShell 7
+        shell: pwsh
         run: ./tests/safe-global-agents.Tests.ps1

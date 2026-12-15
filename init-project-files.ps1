@@ -31,7 +31,7 @@
 .EXAMPLE
     ai-init
 .EXAMPLE
-    init-needed-files D:\MyHdd\VS-Project\MyApp
+    init-needed-files C:\Projects\MyApp
 .EXAMPLE
     Initialize-AgentWorkspace -Path . -Full
 #>
@@ -61,6 +61,15 @@ function Initialize-AgentWorkspace {
     . (Join-Path $PSScriptRoot 'GlobalAgents.Safe.ps1')
     try { $CentralDir=Get-GaCentral } catch { Write-Warning $_.Exception.Message; return }
 
+    try {
+        $repositoryCache=Get-GaRepoCache -Central $CentralDir
+        $locationRecord=Set-GaLocationRecord -Central $CentralDir -RepoCache $repositoryCache
+        Write-Host ("[CACHE] Repository cache: " + $repositoryCache) -ForegroundColor Cyan
+        Write-Host ("[CACHE] Local machine record: " + $locationRecord) -ForegroundColor DarkGray
+    } catch {
+        # Cache is optional; never create a duplicate when its recorded drive is unavailable.
+        Write-Warning ("Cache location unavailable: " + $_.Exception.Message)
+    }
     Write-Host ('[INIT] Project: ' + $ProjectPath) -ForegroundColor Green
 
     function Get-GaDiscovery {
@@ -82,7 +91,7 @@ function Initialize-AgentWorkspace {
             'This workspace is connected to the central AI agent directory:',
             '',
             '- **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)',
-            ('- **User path:** `' + $CentralDir + '`  (classic `%USERPROFILE%\.agents` is a junction to it)'),
+        '- **Local paths:** read .agents/cache-location.json for the actual central and repository cache paths.',
             '',
             'Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder',
             'when a project is opened via Open Folder. They DO read files in the project root.',
@@ -125,13 +134,13 @@ function Initialize-AgentWorkspace {
                 '',
                 ('# 🤖 Project Operating Guide: ' + $projName),
                 '',
-                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `' + $CentralDir + '` (any drive).'),
+            ('This workspace contains Global AI Agent Configurator for Windows (' + $projName + '). Read .agents/cache-location.json for the actual local paths.'),
                 '',
                 '## 1. Project Architecture & Components',
                 '- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator (Junctions, repo sync, slash commands, profile hooks).',
                 '- `CyrusAsha_SetupGlobalAgents.cmd`: Bootstrap launcher with execution policy bypass.',
                 '- `init-project-files.ps1`: Workspace initializer command (`Initialize-AgentWorkspace`).',
-                ('- `.agents/`: NTFS Directory Junction pointing to `' + $CentralDir + '` (0 bytes physical disk storage).'),
+            '- .agents/: NTFS Directory Junction to the machine-local central directory (see cache-location.json).',
                 '- Governance Files: `SECURITY.md`, `SECURITY-CHECKLIST.md`, `THREAT-MODEL.md`, `CONTRIBUTING.md`, `.env.example`.',
                 '',
                 '## 2. Agent Operating Guidelines',
@@ -158,7 +167,7 @@ function Initialize-AgentWorkspace {
             '## 1. Project Overview & Architecture',
             ('- Workspace Path: `' + $TargetProjectPath + '`'),
             ('- Primary Stack: ' + $stackDesc),
-            ('- Central AI Config: Linked via `.agents/` to `' + $CentralDir + '`.')
+            '- Central AI Config: Linked via .agents/; read cache-location.json for the repository cache.'
             '',
             '## 2. Operating Guidelines for AI Agents',
             '- **Rule Compliance**: Enforce all project rules in `.agents/rules/` before modifying code.',

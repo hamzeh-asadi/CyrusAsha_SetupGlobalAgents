@@ -54,3 +54,8 @@ $RECYCLE.BIN/
 /.ga-test-*/
 /.agents.before-*/
 /.globalagents-link-backups/
+
+# Machine-local physical paths and inventory
+/cache-location.json
+/cache-location.json.before-*
+/agents-manifest-v1.5.json

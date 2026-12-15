@@ -51,6 +51,121 @@ function Get-GaCentral {
     if((Split-Path $physical -Leaf) -ne '.agents'){throw "Central directory must be named .agents: $physical"}
     return $physical
 }
+function Get-GaLocationRecord {
+    param([Parameter(Mandatory)][string]$Central)
+    $path=Join-Path $Central 'cache-location.json'
+    if(Test-Path -LiteralPath $path -PathType Leaf){
+        if((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Location record cannot be a link.'}
+        $record=Get-Content -LiteralPath $path -Raw -Encoding UTF8|ConvertFrom-Json -ErrorAction Stop
+        if($record.schemaVersion -ne 1){throw 'Unknown cache-location schema; preserve file and review.'}
+        return $record
+    }
+    return $null
+}
+function Get-GaWorkspaceRoots {
+    param([Parameter(Mandatory)][string]$Central,[string[]]$Explicit=@())
+    $roots=@($Explicit|Where-Object{$_})
+    if(-not $roots.Count){
+        foreach($raw in @($env:GLOBAL_AGENTS_WORKSPACE_ROOTS,$env:CYRUSAHA_WORKSPACE_ROOTS)){
+            if($raw){$roots += @($raw -split ';'|Where-Object{$_})}
+        }
+    }
+    if(-not $roots.Count){
+        $record=Get-GaLocationRecord $Central
+        if($record){$roots=@($record.workspaceRoots|Where-Object{$_})}
+    }
+    if(-not $roots.Count){
+        foreach($name in 'Projects','source\repos','workspace','repos','Documents\Projects'){
+            $roots += Join-Path $env:USERPROFILE $name
+        }
+        foreach($d in [IO.DriveInfo]::GetDrives()){
+            if($d.IsReady -and $d.DriveType -eq 'Fixed'){foreach($name in 'Projects','Workspace','repos','VS-Project'){$roots += Join-Path $d.RootDirectory.FullName $name}}
+        }
+        $cwd=(Get-Location).Path
+        if((Test-Path -LiteralPath (Join-Path $cwd '.git')) -or (Test-Path -LiteralPath (Join-Path $cwd '.agents'))){$roots += $cwd}
+    }
+    $resolved=@(foreach($r in $roots|Select-Object -Unique){
+        if(Test-Path -LiteralPath $r -PathType Container){
+            if(Test-GaTemp $r){throw "Temporary workspace root is forbidden: $r"}
+            ConvertTo-GaPath $r
+        }
+    })
+    return @($resolved|Select-Object -Unique)
+}
+function Set-GaLocationRecord {
+    param([Parameter(Mandatory)][string]$Central,[Parameter(Mandatory)][string]$RepoCache,[string[]]$WorkspaceRoots)
+    $real=ConvertTo-GaPath $RepoCache
+    if(Test-GaTemp $real){throw 'Cannot record a temporary repository cache.'}
+    $path=Join-Path $Central 'cache-location.json'
+    $old=Get-GaLocationRecord $Central
+    if(-not $PSBoundParameters.ContainsKey('WorkspaceRoots')){$WorkspaceRoots=if($old){@($old.workspaceRoots)}else{@()}}
+    $doc=[ordered]@{
+        schemaVersion=1
+        centralRoot=(ConvertTo-GaPath $Central)
+        repositoryCacheRoot=$real
+        repositoryCacheAlias=(Join-Path $Central '.cache\repos')
+        workspaceRoots=@($WorkspaceRoots|Where-Object{$_}|Select-Object -Unique)
+        purpose='Optional downloaded repository source cache; not installed skills or native agent application caches.'
+    }
+    $json=$doc|ConvertTo-Json -Depth 5
+    if(Test-Path -LiteralPath $path -PathType Leaf){
+        $current=Get-Content -LiteralPath $path -Raw -Encoding UTF8
+        if($current.Trim() -eq $json.Trim()){return $path}
+    }
+    $stage=Join-Path $Central ('.cache-location-stage-'+[guid]::NewGuid().ToString('N')+'.json')
+    [IO.File]::WriteAllText($stage,$json,(New-Object Text.UTF8Encoding($false)))
+    if(Test-Path -LiteralPath $path -PathType Leaf){[IO.File]::Replace($stage,$path,($path+'.before-'+[guid]::NewGuid().ToString('N')))}
+    else{[IO.File]::Move($stage,$path)}
+    return $path
+}
+function Get-GaRepoCache {
+    param([Parameter(Mandatory)][string]$Central,[string]$Explicit,[string[]]$ManagedRoots)
+    $original=Join-Path $Central '.cache\repos'
+    $item=Get-Item -LiteralPath $original -Force -ErrorAction SilentlyContinue
+    $existing=$null
+    if($item){
+        if(-not(Test-Path -LiteralPath $original -PathType Container)){throw "Existing repo cache link is inaccessible: $original. Do not create a second cache."}
+        if(Test-GaTemp $original){throw "Unsafe temporary repo cache: $original"}
+        $existing=ConvertTo-GaPath $original
+    }
+    $choice=$Explicit
+    if(-not $choice){$choice=$env:GLOBAL_AGENTS_REPO_CACHE}
+    if(-not $choice){$record=Get-GaLocationRecord $Central;if($record){$choice=$record.repositoryCacheRoot}}
+    if($choice){
+        if(Test-GaTemp $choice){throw "Refusing temporary repo cache: $choice"}
+        $target=ConvertTo-GaPath $choice
+        if(-not(Test-Path -LiteralPath ([IO.Path]::GetPathRoot($target)) -PathType Container)){throw "Repository cache drive is unavailable: $target; no duplicate will be created."}
+        if($existing -and $existing -ne $target){throw "Two repo cache locations would exist. Migrate the existing cache first: $existing -> $target"}
+        return $target
+    }
+    # Discovery is read-only. A previously moved cache is preferred even if the
+    # historical .cache\repos junction was removed after an application reset.
+    if(-not $PSBoundParameters.ContainsKey('ManagedRoots')){
+        $ManagedRoots=@(foreach($drive in [IO.DriveInfo]::GetDrives()){
+            if($drive.DriveType -eq 'Fixed' -and $drive.IsReady){
+                $root=Join-Path $drive.RootDirectory.FullName 'Program Files\CyrusAsha-AI-Agents'
+                if(Test-Path -LiteralPath $root -PathType Container){$root}
+            }
+        })
+    }
+    $candidates=@(foreach($root in $ManagedRoots|Select-Object -Unique){
+        if(Test-Path -LiteralPath $root -PathType Container){
+            $path=Join-Path $root 'SharedCache\repos'
+            if(Test-GaTemp $path){throw "Unsafe candidate repo cache: $path"}
+            ConvertTo-GaPath $path
+        }
+    })
+    $found=@($candidates|Where-Object{Test-Path -LiteralPath $_ -PathType Container}|Select-Object -Unique)
+    if($found.Count -gt 1){throw 'Multiple managed repository caches detected; specify -RepoCacheRoot after review.'}
+    if($found.Count -eq 1){
+        if($existing -and $existing -ne $found[0]){throw "Existing repository cache and managed cache differ. Resolve before synchronizing: $existing and $($found[0])"}
+        return $found[0]
+    }
+    if($existing){return $existing}
+    if($candidates.Count -gt 1){throw 'Multiple managed agent folders; specify -RepoCacheRoot.'}
+    if($candidates.Count -eq 1){return $candidates[0]}
+    return (ConvertTo-GaPath $original)
+}
 function Find-GaCandidateDirs {
     param([string[]]$Roots,[int]$Depth=3,[int]$Limit=20000)
     $visited=@{}; $queue=New-Object 'System.Collections.Generic.Queue[object]'
@@ -64,7 +179,7 @@ function Find-GaCandidateDirs {
         $dir
         if($level -ge $Depth){continue}
         foreach($child in @(Get-ChildItem -LiteralPath $dir -Directory -Force -ErrorAction SilentlyContinue)){
-            if(($child.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $child.Name -match '^(Windows|WinSxS|System Volume Information|\$Recycle\.Bin|Recovery|Users|Documents|Pictures|Videos|Music|Downloads|Google Drive|OneDrive|\.git|\.agents|node_modules|\.cache|cache|caches|GPUCache|Code Cache|logs?|temp|tmp|bin|obj|dist|build|packages|\.vs|\.venv|venv|vendor|VS-Project|WindowsApps|Microsoft|Installer)$' -or $child.Name -like '.agents.before-*'){continue}
+            if(($child.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $child.Name -match '^(Windows|WinSxS|System Volume Information|\$Recycle\.Bin|Recovery|Users|Documents|Pictures|Videos|Music|Downloads|Google Drive|OneDrive|\.git|\.agents|node_modules|\.cache|cache|caches|SharedCache|GPUCache|Code Cache|logs?|temp|tmp|bin|obj|dist|build|packages|\.vs|\.venv|venv|vendor|VS-Project|WindowsApps|Microsoft|Installer)$' -or $child.Name -like '.agents.before-*'){continue}
             $queue.Enqueue(@($child.FullName,($level+1)))
         }
     }

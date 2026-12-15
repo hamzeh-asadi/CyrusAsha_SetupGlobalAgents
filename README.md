@@ -51,11 +51,19 @@ with npx/uvx in its declaration may download when the agent itself starts it;
 SetupGlobalAgents never runs the server, npm/pip/uv installs, or Playwright install.
 
 The existing 51 repository references are preserved in GlobalAgents.Repositories.psd1.
-Network repository sync is optional and requires -SyncRepos and -Mode Apply.
-Only skill source is fetched; repositories with local changes or mismatched
+Network repository sync is optional and requires -SyncRepos and -Mode Apply. Existing cache junctions and the permanent SharedCache\repos directory under a managed CyrusAsha-AI-Agents installation root are detected without re-downloading. If neither exists, a managed root is preferred. Use -RepoCacheRoot or GLOBAL_AGENTS_REPO_CACHE for a custom permanent location. Conflicting or broken cache paths stop sync instead of silently making a duplicate on C or Temp.
+Use -RepositoryNames to select specific entries for a narrow sync or preview; an existing repository is reused, not cloned again. Only skill source is fetched; repositories with local changes or mismatched
 remotes are kept. No code is executed from fetched repositories.
 
 Manifest: .agents\agents-manifest-v1.5.json (paths, names, conflicts; no MCP tokens).
+The machine-local location record is .agents\cache-location.json. It contains
+centralRoot, repositoryCacheRoot (physical path), repositoryCacheAlias, and
+workspaceRoots. Apply and project initialization publish this local record;
+Scan/Plan display the path without writing. Projects read the record through
+their .agents junction, rather than committing an absolute path to AGENTS.md.
+Set -WorkspaceRoots or GLOBAL_AGENTS_WORKSPACE_ROOTS (semicolon-separated) to
+manage your own workspace folders. The location record persists those roots.
+No fixed drive letter or author-specific workspace is required.
 Tests: powershell -NoProfile -File tests\safe-global-agents.Tests.ps1
 
 ## فارسی

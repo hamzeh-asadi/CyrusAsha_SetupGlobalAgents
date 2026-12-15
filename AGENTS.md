@@ -20,7 +20,7 @@ Before planning, coding, refactoring, UI/UX, SEO, or security work, silently:
 2. Read and enforce `.agents/rules/security-architect.md`
 3. Scan `.agents/skills/` and load the most relevant `SKILL.md` playbooks
 4. Adopt a specialist persona from `.agents/agents/` when the domain is specific
-5. Read the shared MCP declaration catalog; never auto-install or start servers without explicit authorization.
+5. Read the shared MCP declaration catalog; never auto-install or start servers. For repository sync or setup, report the real cache path from .agents/cache-location.json.
 6. Honor slash-command playbooks in `.agents/commands/`:
    `/CyrusAsha_Auto` `/CyrusAsha_Skills` `/CyrusAsha_Rules` `/CyrusAsha_Agents` `/CyrusAsha_Hooks` `/CyrusAsha_Commands` `/CyrusAsha_Audit-Security` `/CyrusAsha_PreLaunch-Security` `/CyrusAsha_Compact` `/CyrusAsha_Compress` 
 7. Read and synchronize project domain context and conventions from `knowledge.md` (and `AGENTS.md`).

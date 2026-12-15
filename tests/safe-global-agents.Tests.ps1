@@ -7,6 +7,12 @@ $central=Join-Path $root '.agents'
 $null=New-Item -ItemType Directory -Path $central,$tempRoot -Force
 $passed=0
 function Assert-Ga([bool]$ok,[string]$label){if(-not $ok){throw $label};$script:passed++;Write-Host "PASS $label"}
+$priorRepoCache=$env:GLOBAL_AGENTS_REPO_CACHE
+$priorWorkspaceRoots=$env:GLOBAL_AGENTS_WORKSPACE_ROOTS
+$priorCyrusRoots=$env:CYRUSAHA_WORKSPACE_ROOTS
+$env:GLOBAL_AGENTS_REPO_CACHE=$null
+$env:GLOBAL_AGENTS_WORKSPACE_ROOTS=$null
+$env:CYRUSAHA_WORKSPACE_ROOTS=$null
 try {
     Assert-Ga (Test-GaTemp $tempRoot) 'real user TEMP blocked'
     Assert-Ga (Test-GaTemp (Join-Path (Split-Path $tempRoot -Parent) 'other\..\ga-test')) 'canonical temp alias blocked'
@@ -51,6 +57,38 @@ try {
     $null=Merge-GaMcp $mcp @($other) -Apply
     Assert-Ga ((Get-FileHash -LiteralPath $mcp).Hash -eq $hash) 'MCP repeat remains byte-identical'
     Assert-Ga (@(Get-ChildItem -LiteralPath $central -Filter 'mcp.json.before-*').Count -eq 1) 'MCP backup retained'
+    # Portable cache tests: use a fictional managed installation directory and
+    # local workspace, with no access to any real cache or remote repository.
+    $managed=Join-Path $root 'Different-Install-Location'
+    [IO.Directory]::CreateDirectory($managed)|Out-Null
+    $future=Join-Path $managed 'SharedCache\repos'
+    $resolved=Get-GaRepoCache -Central $central -ManagedRoots @($managed)
+    Assert-Ga ($resolved -eq $future -and -not(Test-Path -LiteralPath $future)) 'select managed cache without creating it during read'
+    [IO.Directory]::CreateDirectory($future)|Out-Null
+    Set-Content -LiteralPath (Join-Path $future 'existing-repository.txt') -Value 'fixture'
+    Assert-Ga ((Get-GaRepoCache -Central $central -ManagedRoots @($managed)) -eq $future) 'existing relocated cache recognized without old alias'
+    $record=Set-GaLocationRecord -Central $central -RepoCache $future -WorkspaceRoots @($project)
+    $j=Get-GaLocationRecord $central
+    Assert-Ga ($j.repositoryCacheRoot -eq $future -and @($j.workspaceRoots)[0] -eq $project) 'portable path and workspace registry'
+    $recordHash=(Get-FileHash -LiteralPath $record).Hash
+    $null=Set-GaLocationRecord -Central $central -RepoCache $future
+    Assert-Ga ((Get-FileHash -LiteralPath $record).Hash -eq $recordHash) 'same location record stays unchanged'
+    Assert-Ga ((Get-GaRepoCache -Central $central -ManagedRoots @()) -eq $future) 'record restores arbitrary cache path without discovery'
+    Assert-Ga (@(Get-GaWorkspaceRoots -Central $central)[0] -eq $project) 'record restores custom workspace root'
+    $oldCache=Join-Path $central '.cache\repos'
+    [IO.Directory]::CreateDirectory($oldCache)|Out-Null
+    $rejected=$false
+    try{$null=Get-GaRepoCache -Central $central -ManagedRoots @($managed)}catch{$rejected=$true}
+    Assert-Ga $rejected 'conflicting cache paths fail closed'
+    [IO.Directory]::Delete($oldCache,$false)
+    New-Item -ItemType Junction -Path $oldCache -Target $future|Out-Null
+    try{
+        Assert-Ga ((Get-GaRepoCache -Central $central -ManagedRoots @($managed)) -eq $future) 'junction and physical path deduplicated'
+        Assert-Ga (Test-Path -LiteralPath (Join-Path $oldCache 'existing-repository.txt')) 'existing cached content visible via old alias'
+    }finally{[IO.Directory]::Delete($oldCache,$false)}
+    $rejected=$false
+    try{$null=Get-GaRepoCache -Central $central -Explicit (Join-Path $tempRoot 'cache')}catch{$rejected=$true}
+    Assert-Ga $rejected 'explicit temp cache rejected'
     # Exercise the actual project-init entry point, not only its helper.
     $initProject=Join-Path $root 'init-project'
     New-Item -ItemType Directory $initProject|Out-Null
@@ -61,6 +99,8 @@ try {
         Initialize-AgentWorkspace -Path $initProject
         Assert-Ga ((ConvertTo-GaPath (Join-Path $initProject '.agents')) -eq $central) 'project init points to real central'
         Assert-Ga (Test-Path -LiteralPath (Join-Path $initProject 'AGENTS.md')) 'project init retains governance adapter'
+        $guide=Get-Content -LiteralPath (Join-Path $initProject 'AGENTS.md') -Raw
+        Assert-Ga ($guide -match 'cache-location\.json' -and -not $guide.Contains($central) -and -not $guide.Contains($future)) 'tracked project instructions reference local path record without leaking absolute paths'
     }finally{
         $env:GLOBAL_AGENTS_ROOT=$oldCentral
         $j=Join-Path $initProject '.agents';$item=Get-Item -LiteralPath $j -Force -ErrorAction SilentlyContinue
@@ -75,6 +115,9 @@ try {
     Assert-Ga ((Read-GaMcp $mcp).mcpServers.alt.url -eq 'https://alt.invalid' -and (Get-FileHash -LiteralPath $alt).Hash -eq $hash) 'alternate MCP source left untouched'
     Write-Host "$passed assertions passed"
 } finally {
+    $env:GLOBAL_AGENTS_REPO_CACHE=$priorRepoCache
+    $env:GLOBAL_AGENTS_WORKSPACE_ROOTS=$priorWorkspaceRoots
+    $env:CYRUSAHA_WORKSPACE_ROOTS=$priorCyrusRoots
     # Only remove the four named fixture junctions, never their targets.
     foreach($j in @($alias,$link)+@($backup|ForEach-Object FullName)){
         if($j -and (Test-GaUnder $j $root)){ $i=Get-Item -LiteralPath $j -Force -ErrorAction SilentlyContinue;if($i -and ($i.Attributes -band [IO.FileAttributes]::ReparsePoint)){[IO.Directory]::Delete($j)} }
