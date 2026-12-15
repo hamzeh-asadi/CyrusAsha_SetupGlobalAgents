@@ -15,3 +15,4 @@ This is a CyrusAsha orchestration policy, not a fork of Context Mode.
 - For long sessions, save concise work checkpoints; use ctx_resume only when supported. Do not treat the local index as a replacement for authoritative source files.
 - Verify the optional runtime with context-mode doctor; use context-mode setup --list and --dry-run for planning. Native setup and hook trust are explicit user choices; never install or invoke them silently.
 - See [upstream installation](https://github.com/mksglu/context-mode/blob/main/docs/install/README.md), [architecture](https://github.com/mksglu/context-mode/blob/main/docs/how-it-works.md), [license](https://github.com/mksglu/context-mode/blob/main/LICENSE).
+- In a shared Junction, native ctx-doctor/ctx-stats/ctx-upgrade helper skills can differ across hosts despite identical names. Do not run setup for multiple hosts blindly; inspect the plan and use native hooks only after confirming no shared-file conflict.

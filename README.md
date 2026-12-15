@@ -145,11 +145,11 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 
 ---
 
-## 📦 Integrated Repositories (51 Open-Source Tools) / فهرست ۵۱ مخزن ادغام‌شده
+## 📦 Integrated Repositories (51 Sources) / فهرست ۵۱ مخزن ادغام‌شده
 
-The script automatically clones (or updates via `git pull` on subsequent runs) the following 51 repositories and places their contents into the central `.agents` folder:
+The script automatically clones (or updates via `git pull` on subsequent runs) the following 51 repositories; Context Mode is reference-only, and the other configured resources are collected into the central `.agents` folder:
 
-این اسکریپت در هنگام اجرا، ۵۱ مخزن زیر را به صورت خودکار کلون (یا در اجراهای بعدی `git pull` و آپدیت) کرده و محتوای آن‌ها را در پوشه مرکزی `.agents` جای‌گذاری می‌کند:
+این اسکریپت در هنگام اجرا، ۵۱ مخزن زیر را به صورت خودکار کلون (یا در اجراهای بعدی `git pull` و آپدیت) کرده و منابع انتخاب‌شده را در پوشه مرکزی `.agents` جای‌گذاری می‌کند؛ Context Mode فقط به‌عنوان مرجع همگام می‌شود:
 
 ### 🧩 Frameworks, Harnesses & Multi-Agent Systems / فریم‌ورک‌ها، هارنس‌ها و سیستم‌های چند-ایجنتی
 
@@ -221,6 +221,7 @@ Hallmark requires Node 18+ for its scripts; browser rendering additionally requi
 | Repository | GitHub | Description / کاربرد |
 |:---|:---|:---|
 | `claude-mem` *(جدید)* | [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem.git) | Persistent context across sessions for every agent; captures sessions, compresses with AI, and injects context into future runs. Works with Claude Code, Cursor, Codex, Gemini, Hermes, Copilot, OpenCode. |
+| `context-mode` | [mksglu/context-mode](https://github.com/mksglu/context-mode) | Optional local context optimization; reference-only sync, no automatic runtime or hook installation. |
 | `Agent-Memory` | [Threesided-Studios/Agent-Memory](https://github.com/Threesided-Studios/Agent-Memory.git) | Persistent memory system combining keyword search, vector search, and knowledge graph for agents. |
 | `OpenViking` | [volcengine/OpenViking](https://github.com/volcengine/OpenViking.git) | Self-completing context database for memory integration, RAG systems, and agent skills. |
 | `mex` *(جدید)* | [mex-memory/mex](https://github.com/mex-memory/mex.git) | Git-native team & project memory shared across engineering teams and coding agents. |
@@ -276,11 +277,11 @@ Hallmark requires Node 18+ for its scripts; browser rendering additionally requi
 
 ---
 
-## 🔌 MCP Servers Configured in `mcp.json` (9 Servers) / سرورهای MCP پیکربندی‌شده در `mcp.json` (۹ سرور)
+## 🔌 MCP Servers Configured in `mcp.json` (10 Servers) / سرورهای MCP پیکربندی‌شده در `mcp.json` (۱۰ سرور)
 
-The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with the following 9 useful servers and linked to all agents:
+The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with the following 10 useful servers and linked to all agents:
 
-فایل `C:\Users\<Username>\.agents\mcp.json` به صورت خودکار با ۹ سرور کاربردی زیر ساخته و به تمام ایجنت‌ها لینک می‌شود:
+فایل `C:\Users\<Username>\.agents\mcp.json` به صورت خودکار با ۱۰ سرور کاربردی زیر ساخته و به تمام ایجنت‌ها لینک می‌شود:
 
 | # | MCP Server | Package / Command | Main Use / کاربرد اصلی |
 |---|:---|:---|:---|
@@ -293,6 +294,7 @@ The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with th
 | 7 | Playwright | `@playwright/mcp@latest` | Official Microsoft browser automation, End-to-End testing, and live UI accessibility inspection. |
 | 8 | Codebase Memory *(جدید)* | `codebase-memory-mcp` | Local code intelligence & structural knowledge graph for 150+ languages; reduces tokens by up to 99%. |
 | 9 | DESIGNmd *(جدید)* | `designmd-mcp` | Search, browse and download 1,000+ DESIGN.md design systems (colors, typography, tokens) straight into the agent, with no browser and only ~2K tokens of context. |
+| 10 | Context Mode (optional) | `context-mode` | Local output indexing and retrieval; requires separately installed runtime and supported native hooks for enforcement. |
 
 > **Note:** The `mcp.json` file is created **only once** and your API tokens/keys are **never overwritten** on re-runs. Legacy `@modelcontextprotocol/server-playwright` is automatically upgraded to official `@playwright/mcp@latest`.
 
@@ -531,9 +533,9 @@ Close and reopen your coding environments or agent terminals (**Freebuff, Codebu
 
 ### 3. Periodic Ecosystem Update / بروزرسانی دوره‌ای کل اکوسیستم
 
-Whenever you want to update all 51 repositories and skills to the latest GitHub versions, simply run `CyrusAsha_GlobalAgents.ps1` again. The script does not touch your `mcp.json` or tokens; it only `git pull`s and updates the repositories.
+Whenever you want to update all 51 repositories and skills to the latest GitHub versions, simply run `CyrusAsha_GlobalAgents.ps1` again. The script preserves existing Context Mode entries and user tokens; it adds the missing optional entry without reserializing the file. Existing legacy MCP maintenance remains separate. Context Mode setup and upgrades are explicit actions.
 
-هر زمان که خواستید تمامی ۵۱ مخزن و اسکیل‌ها به آخرین نسخه گیت‌هاب بروزرسانی شوند، کافی است مجدداً اسکریپت `CyrusAsha_GlobalAgents.ps1` را اجرا کنید. اسکریپت به فایل `mcp.json` و توکن‌های شما دست نمی‌زند و صرفاً مخازن را `git pull` و آپدیت می‌کند.
+هر زمان که خواستید تمامی ۵۱ مخزن و اسکیل‌ها به آخرین نسخه گیت‌هاب بروزرسانی شوند، کافی است مجدداً اسکریپت `CyrusAsha_GlobalAgents.ps1` را اجرا کنید. تنظیم Context Mode فقط در صورت نبودن به انتهای MCP اضافه می‌شود و تنظیمات قبلی آن حفظ می‌شوند. نصب Runtime و Hookهای بومی جداگانه و با انتخاب کاربر است.
 
 ---
 
@@ -570,3 +572,5 @@ This project is released under the open-source **MIT License** and is free to us
 ## Optional Context Mode
 
 See [Context Mode integration](CONTEXT-MODE.md) for the optional MCP, CAT governance skill, and native hook setup.
+
+راهنمای نصب و استفاده فارسی و انگلیسی: [Context Mode](CONTEXT-MODE.md). دسترسی به فایل مشترک MCP به‌تنهایی به معنای ثبت بومی یا فعال بودن Hook در همه ایجنت‌ها نیست.

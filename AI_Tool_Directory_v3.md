@@ -134,6 +134,8 @@
   * **مخزن:** [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem)
   * **کاربرد:** حافظه کانتکست پایدار در میان سشن‌های مختلف برای هر ایجنت؛ ضبط تمامی اقدامات ایجنت، فشرده‌سازی هوشمند با مدل، و تزریق کانتکست مرتبط به سشن‌های آینده. سازگار با Claude Code, Cursor, Codex, Gemini, Hermes, Copilot, OpenCode.
   * **وضعیت قیمت:** **رایگان و متن‌باز (MIT)**.
+* **`context-mode` (mksglu):**
+  * [Repository](https://github.com/mksglu/context-mode) — optional local context-output indexing and MCP retrieval; reference-only sync, native setup per host, ELv2. See [CONTEXT-MODE.md](CONTEXT-MODE.md).
 * **`codebase-memory-mcp` (DeusData):**
   * **کاربرد:** هوش کد محلی و ساخت گراف هوشمند و پایدار (Persistent Graph) از کد، مستندات و زیرساخت‌ها، مجهز به ابزارهای MCP، لنز CBM و انتخاب تست آگاه از تغییرات کد.
   * **وضعیت قیمت:** **رایگان و متن‌باز (Open Source)**.
