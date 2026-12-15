@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Create or update AI-agent files in a project. Never deletes existing content.
@@ -57,25 +57,9 @@ function Initialize-AgentWorkspace {
         return
     }
 
-    # Resolve central on ANY drive: env override -> junction target -> classic path
-    $CentralDir = $null
-    if ($env:GLOBAL_AGENTS_ROOT) { $CentralDir = $env:GLOBAL_AGENTS_ROOT }
-    elseif ($env:CYRUSAHA_CENTRAL_ROOT) { $CentralDir = $env:CYRUSAHA_CENTRAL_ROOT }
-    else {
-        $DefaultCentral = Join-Path $env:USERPROFILE '.agents'
-        $DefaultItem = Get-Item -LiteralPath $DefaultCentral -Force -ErrorAction SilentlyContinue
-        if ($DefaultItem -and [bool]($DefaultItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
-            $DefaultTarget = $DefaultItem.Target
-            if ($DefaultTarget -is [array]) { $DefaultTarget = $DefaultTarget[0] }
-            if ($DefaultTarget -and (Test-Path -LiteralPath $DefaultTarget)) { $CentralDir = $DefaultTarget }
-        }
-        if (-not $CentralDir) { $CentralDir = $DefaultCentral }
-    }
-    if (-not (Test-Path -LiteralPath $CentralDir)) {
-        Write-Host ('[ERROR] Central directory missing: ' + $CentralDir) -ForegroundColor Red
-        Write-Host '        Run CyrusAsha_GlobalAgents.ps1 first (or set GLOBAL_AGENTS_ROOT).' -ForegroundColor Red
-        return
-    }
+    # The helper is stored alongside this script; a temp central is rejected.
+    . (Join-Path $PSScriptRoot 'GlobalAgents.Safe.ps1')
+    try { $CentralDir=Get-GaCentral } catch { Write-Warning $_.Exception.Message; return }
 
     Write-Host ('[INIT] Project: ' + $ProjectPath) -ForegroundColor Green
 
@@ -236,57 +220,12 @@ function Initialize-AgentWorkspace {
         Set-Content -Path $FilePath -Value $updated -Encoding UTF8 -NoNewline
     }
 
-    # 1) Junction .agents -> ~/.agents (Verify health, repair broken/stale junctions from OS reinstallation)
-    $LocalAgents = Join-Path $ProjectPath '.agents'
-    $needsJunction = $true
-    $existingItem = Get-Item -LiteralPath $LocalAgents -Force -ErrorAction SilentlyContinue
-
-    if ($null -ne $existingItem) {
-        $isReparse = [bool]($existingItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
-        if ($isReparse) {
-            $currentTarget = $existingItem.Target
-            if ($currentTarget -is [array]) { $currentTarget = $currentTarget[0] }
-
-            $targetAccessible = $false
-            try { $targetAccessible = Test-Path -LiteralPath $LocalAgents -ErrorAction Stop } catch { $targetAccessible = $false }
-
-            if (($currentTarget -eq $CentralDir) -and $targetAccessible) {
-                Write-Host ('  [OK]     ' + $LocalAgents + ' -> ' + $CentralDir + ' (Healthy Junction)') -ForegroundColor DarkGray
-                $needsJunction = $false
-            } else {
-                Write-Host ('  [REPAIR] Stale or inaccessible .agents junction found (Target: ' + $currentTarget + '). Re-linking...') -ForegroundColor DarkYellow
-                cmd /c rmdir "`"$LocalAgents`"" > $null 2>&1
-                $needsJunction = $true
-            }
-        } else {
-            # Regular directory: if empty, replace with junction
-            $subItems = Get-ChildItem -LiteralPath $LocalAgents -Force -ErrorAction SilentlyContinue
-            if ($null -eq $subItems -or $subItems.Count -eq 0) {
-                Write-Host ('  [REPAIR] Empty .agents directory found. Replacing with junction...') -ForegroundColor DarkYellow
-                Remove-Item -LiteralPath $LocalAgents -Force -Recurse -ErrorAction SilentlyContinue
-                $needsJunction = $true
-            } else {
-                Write-Host ('  [WARN]   ' + $LocalAgents + ' is a non-empty regular folder. Preserving existing contents.') -ForegroundColor DarkYellow
-                $needsJunction = $false
-            }
-        }
-    }
-
-    if ($needsJunction) {
-        $linked = $false
-        try {
-            New-Item -ItemType Junction -Path $LocalAgents -Target $CentralDir -ErrorAction Stop | Out-Null
-            $linked = $true
-        } catch {
-            cmd /c mklink /J "`"$LocalAgents`"" "`"$CentralDir`"" > $null 2>&1
-            $linked = Test-Path -LiteralPath $LocalAgents
-        }
-        if ($linked) {
-            Write-Host ('  [LINK]   ' + $LocalAgents + '  ->  ' + $CentralDir) -ForegroundColor DarkGray
-        } else {
-            Write-Host '  [WARN]   Could not create .agents junction (Developer Mode / permissions).' -ForegroundColor DarkYellow
-        }
-    }
+    # 1) Preserve every non-temporary target or regular folder; repair only
+    # the link itself, retaining the original link under a backup name.
+    $LocalAgents=Join-Path $ProjectPath '.agents'
+    $status=Repair-GaLink -LinkPath $LocalAgents -Central $CentralDir -Apply -CreateMissing
+    Write-Host ("  [LINK] " + $status + " " + $LocalAgents)
+    if($status -notin @('Healthy','Repaired')){Write-Warning 'Existing local resources preserved; project instructions were not redirected.';return}
 
     # 2) Root instruction files that GUI apps actually open (with tailored project operating guides)
     $ProjectOperatingGuide = Get-GaProjectOperatingGuide -TargetProjectPath $ProjectPath

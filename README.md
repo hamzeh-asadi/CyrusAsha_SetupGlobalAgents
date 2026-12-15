@@ -1,8 +1,81 @@
+﻿# CyrusAsha SetupGlobalAgents v1.5 — safe discovery and additive sync
+
+## Quick start (Windows PowerShell 5.1 / 7)
+
+The default is deliberately **Plan**: no files, links, applications, or MCP servers are changed.
+
+    .\CyrusAsha_SetupGlobalAgents.cmd -Mode Scan
+    .\CyrusAsha_SetupGlobalAgents.cmd -Mode Scan -DeepScan -DiscoveryDepth 5
+    .\CyrusAsha_SetupGlobalAgents.cmd -Mode Plan
+    .\CyrusAsha_SetupGlobalAgents.cmd -Mode Apply -RepairProjectLinks -LinkAgents
+
+Scan: read-only inventory. Plan: preview additive changes and conflicts. Apply: only
+add missing files/declarations, write the inventory manifest, and update maintained
+project-init scripts with backups. RepairProjectLinks repairs temporary .agents
+junctions only, retaining the old junction. LinkAgents adds missing resource links
+for recognized profile homes; it does not replace nonempty folders or existing links.
+
+## Discovery
+
+Discovery combines known user config paths with actual fixed-drive paths, moved
+install folders, per-user AppData, registry installation locations, and an adaptive
+marker scan (skills with SKILL.md, MCP JSON, agent directories plus configuration).
+Use -DeepScan for fixed-drive search, -DiscoveryDepth / -DiscoveryLimit to control
+cost, and -ScanRoots "D:\Portable;E:\AI" for a missing installation. It is purposely
+not a forensic examination of every byte: system, cache, build, project and other
+users' directories are skipped, and inaccessible folders may not be discovered.
+A marker-only candidate is reported, not automatically trusted/imported.
+Once it is confirmed, pass -ApprovedAgentHomes "D:\Portable\NewAgent" when applying.
+Known/moved configuration homes are deduplicated by resolved physical path. Installed app candidates are listed separately from resource-capable homes using the managed installation root, registry, PATH, current executable locations and Appx metadata where accessible. Installer names are normalized and correlated to profile folders; a newly installed app can be detected even before it exposes any MCP or SKILL.md.
+
+## Central store and changes
+
+The default is the existing %USERPROFILE%\.agents. -CentralRoot or
+GLOBAL_AGENTS_ROOT may select a pre-created permanent .agents folder on another
+fixed drive. Relative aliases and junctions resolving to Temp are refused.
+No existing central directory is relocated/deleted automatically. If switching
+drives, first copy/verify the existing store; retain the original until all links
+are tested. Do not set the central root to a test fixture.
+
+Skills, agents/subagents, rules, commands and hooks: new files are copied;
+conflicting files remain untouched and are reported. An existing native folder
+remains in place. No recursive deletion, forced overwrite, or cache cleanup
+occurs. Agent-specific settings and credentials stay in their original files.
+
+MCP: the central mcp.json is a declaration catalog. The tool adds missing
+portable JSON definitions only, preserves all existing keys/values, and uses a
+backup + atomic replacement only when additions occur. Conflicts and definitions
+with secrets stay at their source. Native TOML/YAML and existing agent-specific
+JSON configs are inventoried, not silently overwritten or launched. A provider
+with npx/uvx in its declaration may download when the agent itself starts it;
+SetupGlobalAgents never runs the server, npm/pip/uv installs, or Playwright install.
+
+The existing 51 repository references are preserved in GlobalAgents.Repositories.psd1.
+Network repository sync is optional and requires -SyncRepos and -Mode Apply.
+Only skill source is fetched; repositories with local changes or mismatched
+remotes are kept. No code is executed from fetched repositories.
+
+Manifest: .agents\agents-manifest-v1.5.json (paths, names, conflicts; no MCP tokens).
+Tests: powershell -NoProfile -File tests\safe-global-agents.Tests.ps1
+
+## فارسی
+
+حالت پیش‌فرض فقط پیش‌نمایش است. Scan فقط مسیرها را می‌خواند، Plan تغییرات را
+نشان می‌دهد و Apply صرفاً فایل‌های جدید را اضافه می‌کند. DeepScan ایجنت‌های
+جدید را از نشانه‌های واقعی و مسیرهای نصب پیدا می‌کند؛ کاندیدهای ناشناخته فقط
+گزارش می‌شوند و برای ادغام باید مسیرشان تأیید شود. هیچ MCP نصب یا اجرا
+نمی‌شود و تنظیمات اختصاصی و رمزهای ایجنت‌ها حفظ می‌شوند. برای تغییر درایو
+مرکزی ابتدا کپی تأییدشده تهیه کنید، سپس مسیر دائمی .agents را انتخاب کنید.
+
+The earlier v1.4 documentation is retained as historical reference below.
+Its installation/automatic-migration examples are superseded by v1.5 above.
+
+---
 <div align="center">
   <img src="assets/CyrusAsha-Banner.png" alt="CyrusAsha - Code. Intelligence. Order" width="350" />
 </div>
 
-# 🚀 Global AI Agent Configurator for Windows (v1.4.0 - Multi-Drive Discovery Edition)
+# 🚀 Global AI Agent Configurator for Windows (v1.4.1 - Multi-Drive Discovery Edition)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows)](https://microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/Shell-PowerShell%205.1%2B%20%7C%207%2B-5391FE?logo=powershell)](https://microsoft.com/powershell)
@@ -155,7 +228,9 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 
 1. **Marker-based discovery on EVERY fixed drive** — an agent home is any folder containing markers (`skills/`, `rules/`, `agents/`, `commands/`, `hooks/`, `mcp.json`, `AGENTS.md`, ...). The script scans every drive 2 levels deep, `Users\<name>\` profiles, AppData, the registry uninstall keys, and extra roots from `$env:CYRUSAHA_SCAN_ROOTS` (like UniversalRTL's `RTL_UNIVERSAL_SCAN_ROOTS`). Results are deduped by resolved path and written to `<central>\agents-manifest.json`. **Tomorrow's new agent is found automatically — no list to update.**
 2. **Central store on the drive with space** — resolved by priority: `$env:GLOBAL_AGENTS_ROOT` → existing central found on any drive → freest drive when the profile drive is nearly full → classic `%USERPROFILE%\.agents`. The old `C:` copy is migrated and replaced by a **0-byte junction**, so old paths keep working.
-3. **Zero extra space** — collect *migrates* (copy → SHA-256 verify → replace source with a junction, or a directory symlink when crossing volumes) instead of duplicating; repo clones live in `<central>\.cache\repos` instead of `%TEMP%` on `C:`; Playwright browsers go to `<central>\.cache\ms-playwright`; identical files are never rewritten; `.git` internals are never copied into the central tree. Cross-volume symlinks may require Developer Mode or an elevated shell on Windows; if creation is denied, the original data is retained and migration is skipped.
+3. **Zero extra space** — collect *migrates* (copy → SHA-256 verify → replace source with a junction, or a directory symlink when crossing volumes) instead of duplicating; repo clones live in `<central>\.cache\repos` instead of `%TEMP%` on `C:`; identical files are never rewritten; `.git` internals are never copied into the central tree. Cross-volume symlinks may require Developer Mode or an elevated shell on Windows; if creation is denied, the original data is retained and migration is skipped.
+4. **A `%TEMP%` central is refused** — Windows cleanup and reboots wipe `%TEMP%`, so a central store there disappears silently (and takes every junction with it). `-CentralRoot`, `GLOBAL_AGENTS_ROOT`, `CYRUSAHA_CENTRAL_ROOT`, a junction target and the scanned candidates are all rejected if they resolve under `%TEMP%`; the script falls back to `%USERPROFILE%\.agents` and prints a warning.
+5. **Declares, never installs** — the script writes `mcp.json` once and then only reports what is declared. It does not add servers to an existing `mcp.json` and does not download Playwright browsers; it prints whether Chromium is present and leaves the install decision to the agent.
 
 **Quick commands:**
 
@@ -328,9 +403,9 @@ The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with th
 | 8 | Codebase Memory *(جدید)* | `codebase-memory-mcp` | Local code intelligence & structural knowledge graph for 150+ languages; reduces tokens by up to 99%. |
 | 9 | DESIGNmd *(جدید)* | `designmd-mcp` | Search, browse and download 1,000+ DESIGN.md design systems (colors, typography, tokens) straight into the agent, with no browser and only ~2K tokens of context. |
 
-> **Note:** The `mcp.json` file is created **only once** and your API tokens/keys are **never overwritten** on re-runs. Legacy `@modelcontextprotocol/server-playwright` is automatically upgraded to official `@playwright/mcp@latest`.
+> **Note:** The `mcp.json` file is created **only once** and your API tokens/keys are **never overwritten** on re-runs. The script **does not add or install MCP servers** into an existing `mcp.json` — it only reports which servers are declared and which suggested ones are missing. Installing a server or its browser binaries is the agent's decision, not the installer's.
 
-> **نکته:** فایل `mcp.json` فقط **یک‌بار** ساخته می‌شود و توکن‌ها/کلیدهای API شما هرگز بازنویسی نمی‌شوند. نسخه قدیمی و منسوخ `@modelcontextprotocol/server-playwright` به صورت خودکار به پکیج رسمی مایکروسافت `@playwright/mcp@latest` ارتقا می‌یابد و باینری‌های کرومیوم برای عملکرد بدون خطای نرم‌افزارها نصب می‌شوند.
+> **نکته:** فایل `mcp.json` فقط **یک‌بار** ساخته می‌شود و توکن‌ها/کلیدهای API شما هرگز بازنویسی نمی‌شوند. اسکریپت هیچ سرور MCP جدیدی به `mcp.json` موجود اضافه یا نصب نمی‌کند؛ فقط اعلام می‌کند چه سرورهایی تعریف شده‌اند و کدام سرورهای پیشنهادی غایب‌اند. نصب سرور یا باینری‌های مرورگر تصمیم خود ایجنت است، نه نصب‌کننده.
 
 > **DESIGNmd API key:** searching and browsing work without a key, but downloading, viewing, uploading or deleting `DESIGN.md` files needs a free key from [designmd.ai/api-keys](https://designmd.ai/api-keys). Replace `YOUR_DESIGNMD_API_KEY_HERE` in `mcp.json` with it. / جست‌وجو و مرور بدون کلید کار می‌کند، اما دانلود، مشاهده، آپلود و حذف فایل‌های `DESIGN.md` نیاز به کلید رایگان دارد.
 
@@ -344,7 +419,7 @@ claude mcp add codebase-memory -- npx -y codebase-memory-mcp
 
 # ۲. سرور Playwright (اتوماسیون رسمی مایکروسافت بر پایه درخت دسترسی‌پذیری)
 claude mcp add playwright -- npx -y @playwright/mcp@latest
-# اطمینان از دانلود باینری کرومیوم جهت رفع خطای نرم‌افزارها:
+# اگر خودتان باینری کرومیوم را می‌خواهید (اسکریپت نصب نمی‌کند):
 npx -y playwright install chromium
 
 # ۳. سرور Google Search Console (اتصال به سرچ کنسول گوگل)
@@ -521,7 +596,9 @@ Open a **new** PowerShell window so aliases and functions from `$PROFILE` are lo
 ├── agents\                    # Specialist sub-agent personas / Personaهای ساب‌ایجنت
 ├── commands\                  # Slash commands (/CyrusAsha_Auto, /CyrusAsha_Skills, /CyrusAsha_Rules, ...) / دستورات اسلش
 ├── hooks\                     # Lifecycle scripts (pre-compact.ps1) / اسکریپت‌های چرخه زندگی
-├── mcp.json                   # MCP config (created once, never overwritten) / پیکربندی MCP
+├── mcp.json                   # MCP config (created once, never overwritten; the script only reports it) / پیکربندی MCP
+├── agents-manifest.json       # Discovered agent homes on every drive / فهرست ایجنت‌های کشف‌شده روی همه درایوها
+├── .cache\repos\              # Repo clone cache (kept off C:, never copied into the tree) / کش مخازن
 ├── knowledge.md               # Freebuff / Codebuff index / اندیس Freebuff / Codebuff
 ├── AGENTS.md                  # Universal agent index / اندیس سراسری ایجنت‌ها
 ├── CLAUDE.md                  # Claude Code index / اندیس Claude Code
@@ -575,7 +652,8 @@ Whenever you want to update all 51 repositories and skills to the latest GitHub 
 
 | Version | Date | Highlights |
 |:---|:---|:---|
-| **1.4.0** | 2026-12-14 | Multi-drive discovery (UniversalRTL-style marker scan on every fixed drive + registry + `CYRUSAHA_SCAN_ROOTS`); central store auto-relocates to the drive with space (`GLOBAL_AGENTS_ROOT`); collect now migrates to junctions (zero duplicates); repo clones + Playwright browsers moved off `C:` into `<central>\.cache`; `-ListAgents` / `-SkipRepoSync` / `-CleanupCache` / `-NoMigrate` switches; `agents-manifest.json`; multi-drive tests in CI. |
+| **1.4.0** | 2026-12-14 | Multi-drive discovery (UniversalRTL-style marker scan on every fixed drive + registry + `CYRUSAHA_SCAN_ROOTS`); central store auto-relocates to the drive with space (`GLOBAL_AGENTS_ROOT`); collect now migrates to junctions (zero duplicates); repo clones moved off `C:` into `<central>\.cache`; `-ListAgents` / `-SkipRepoSync` / `-CleanupCache` / `-NoMigrate` switches; `agents-manifest.json`; multi-drive tests in CI. |
+| **1.4.1** | 2026-12-15 | **A `%TEMP%` central store is refused** (`Test-IsTempPath` guards `-CentralRoot`, both env overrides, junction targets and scanned candidates) — a central under `%TEMP%` is wiped by Windows cleanup and takes every agent junction with it. **The script no longer installs anything**: Playwright Chromium is reported, not downloaded; an existing `mcp.json` is never modified (no auto-added servers, no legacy upgrade) — it only lists declared vs. missing servers. Regression test for the temp guard. |
 | **1.3.1** | 2026-12-12 | Added `wondelai/skills` (66 book-based marketing, sales, product, UX and architecture skills + 14 guided journeys) as repository #51; README, tool directory and agent knowledge counts updated to 51. |
 | **1.3.0** | 2026-12-05 | Curated design-skill sync: `hallmark` + `impeccable` via new `Copy-CuratedSkill` (skill files only — no upstream installers/hooks, local files preserved); bundled `dotnet-clean-cqrs-blueprint` skill (v2.3.0); repo count now 50; Pester-free sync tests for Windows PowerShell 5.1 & PowerShell 7 added to CI. |
 | 1.2.0 | 2026-11-10 | `vercel-agent-skills`, `imagegen-skills`, `extract-design-system` integrations (48+ repos). |

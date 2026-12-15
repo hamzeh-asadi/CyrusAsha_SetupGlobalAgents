@@ -37,9 +37,6 @@ jobs:
         shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
-      - name: Test curated design skill sync
+      - name: Test safe resource sync, MCP merge, and linkage
         shell: ${{ matrix.shell }}
-        run: ./tests/curated-design-skills.Tests.ps1
-      - name: Test multi-drive discovery
-        shell: ${{ matrix.shell }}
-        run: ./tests/multi-drive-discovery.Tests.ps1
+        run: ./tests/safe-global-agents.Tests.ps1
