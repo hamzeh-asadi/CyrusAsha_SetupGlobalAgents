@@ -18,6 +18,11 @@
 
 ---
 
+## Start here / از اینجا شروع کنید
+
+- [Complete installation and user guide / راهنمای جامع نصب و استفاده](USER-GUIDE.md)
+- [Context Mode setup and troubleshooting / راهنمای Context Mode](CONTEXT-MODE.md)
+
 ## English
 
 ### 🎯 What problem this solves
