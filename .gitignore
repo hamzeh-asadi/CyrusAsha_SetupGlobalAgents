@@ -46,16 +46,3 @@ $RECYCLE.BIN/
 *.user
 *.userosscache
 *.sln.docstates
-
-# Local agent sessions and reversible test/link backups
-/.perch/
-/.workbuddy/
-/.workbuddy-ai/
-/.ga-test-*/
-/.agents.before-*/
-/.globalagents-link-backups/
-
-# Machine-local physical paths and inventory
-/cache-location.json
-/cache-location.json.before-*
-/agents-manifest-v1.5.json

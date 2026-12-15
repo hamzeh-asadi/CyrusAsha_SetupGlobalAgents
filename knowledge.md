@@ -6,7 +6,7 @@ CRITICAL INSTRUCTION FOR FREEBUFF / CODEBUFF DESKTOP AND CLI
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** central `.agents` on any drive (classic `%USERPROFILE%\.agents` is a junction to it)
+- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via Open Folder. They DO read files in the project root.
@@ -20,7 +20,7 @@ Before planning, coding, refactoring, UI/UX, SEO, or security work, silently:
 2. Read and enforce `.agents/rules/security-architect.md`
 3. Scan `.agents/skills/` and load the most relevant `SKILL.md` playbooks
 4. Adopt a specialist persona from `.agents/agents/` when the domain is specific
-5. Read the central declaration catalog; do not auto-install or start an MCP server.
+5. Use MCP servers from `.agents/mcp.json`
 6. Honor slash-command playbooks in `.agents/commands/`:
    `/CyrusAsha_Auto` `/CyrusAsha_Skills` `/CyrusAsha_Rules` `/CyrusAsha_Agents` `/CyrusAsha_Hooks` `/CyrusAsha_Commands` `/CyrusAsha_Audit-Security` `/CyrusAsha_PreLaunch-Security` `/CyrusAsha_Compact` `/CyrusAsha_Compress` 
 7. Read and synchronize project domain context and conventions from `knowledge.md` (and `AGENTS.md`).
@@ -43,20 +43,23 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 ## 2. Windows NTFS Junction Deep-Dive & OS Reinstall Recovery
 - **What is a Junction?**: An NTFS Directory Junction is a filesystem reparse point redirecting directory requests to an alternate target on the same machine.
 - **Physical Size**: A Junction in a project directory (`.agents/`) occupies **0 bytes of physical disk storage**.
-- **Explorer size**: a junction may display the size of the target, but does not duplicate the target files.
-- **Safe unlinking**: retain the original junction as a rollback copy; never recursively delete its target.
+- **Explorer Size Calculation**: Windows File Explorer traverses the junction pointer and totals the target directory contents (~500 MB from the 51 cloned repositories). This does NOT duplicate files or consume extra space on project partitions.
+- **Safe Unlinking**: Never delete a Junction using `Shift+Delete` or recursive directory deletion. Use CMD `rmdir .agents` to safely remove the reparse point without modifying target files.
 - **Windows OS Reinstall Resilience**: When Windows is reinstalled on `C:`, existing projects on secondary drives (`D:\`, `E:\`) retain old `.agents` reparse points that may point to missing user profiles or have stale SIDs. `Initialize-AgentWorkspace` automatically validates the health and target of `.agents`. If broken, dangling, or pointing to a previous installation, it safely removes the stale junction pointer and re-links it to the current user's `%USERPROFILE%\.agents`.
 
 ---
 
-## 3. Current v1.5 Safe Orchestration Pipeline
-1. **Scan**: resolve a permanent central .agents; detect known and new installations from actual metadata, resource markers, user folders, fixed drives, registry and runtime paths. Read only.
-2. **Plan**: list potential additions, conflicts, native MCP declarations, and temporary project link repairs; no persistent changes.
-3. **Apply**: copy missing skills, rules, agents/subagents, commands and hooks while retaining existing conflicting files. Import only safe portable MCP declarations into the central catalog. Native settings are preserved.
-4. **Optional repo sync**: with -SyncRepos, fetch only the 51 declared source repositories into the central cache; no MCP installer or remote scripts run.
-5. **Optional links**: -LinkAgents adds missing resource links in known profile homes; -RepairProjectLinks repairs confirmed temporary project targets with backups.
-6. **Project initializer**: updates managed blocks and verifies the central .agents link; it does not use Temp or edit PowerShell profiles.
-7. **Evidence**: save the v1.5 manifest locally and run tests/safe-global-agents.Tests.ps1 in an isolated fixture.
+## 3. Orchestration Pipeline Stages
+1. **Directory Preparation**: Creates `%USERPROFILE%\.agents\{skills,rules,agents,commands,hooks}`.
+2. **Global Rules Deployment**: Generates `00-auto-orchestrator.md`, `compress-communication.md`, and `security-architect.md`.
+3. **Master Instruction Generation**: Writes managed blocks to central instruction files (`knowledge.md`, `AGENTS.md`, etc.).
+4. **Slash Command Deployment**: Generates both branded (`CyrusAsha_<Name>.md`) and alias (`<name>.md`) files, including `/CyrusAsha_PreLaunch-Security` and `/CyrusAsha_Compress`.
+5. **Lifecycle Hooks**: Sets up `pre-compact.ps1` for conversation compaction.
+6. **MCP Server Setup**: Installs `mcp.json` with 8 standard servers (GitHub, Filesystem, Brave, Supabase, DuckDB, GSC, Playwright [@playwright/mcp@latest with installed Chromium binaries], Codebase-Memory) without overwriting user secrets.
+7. **Ecosystem Repository Sync**: Shallow-clones 51 open-source repos (including `hallmark`, `impeccable`, `claude-mem`, `claude-plugins-official`, `skills-google`, `vercel-agent-skills`, `imagegen-skills`, `extract-design-system`, `vibe-building-skills`, `elephant-goldfish-model`, canonical `Panniantong/Agent-Reach`, and bundled 41 skills from [300 Claude Skills & Prompts | Notion](https://app.notion.com/p/300-Claude-Skills-Prompts-c357bda2535782d0b81501d86697adf4)) into `$env:TEMP` and extracts skills/rules/agents/commands.
+8. **Resource Aggregation**: Scans existing agent installations to aggregate legacy user skills.
+9. **Agent Home Linking**: Connects 20+ AI IDE home folders via Junctions.
+10. **Global Command Registration**: Writes `init-project-files.ps1` and injects wrapper functions into PowerShell `$PROFILE`.
 
 ---
 

@@ -6,7 +6,7 @@ CRITICAL INSTRUCTION FOR CLAUDE CODE
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** central `.agents` on any drive (classic `%USERPROFILE%\.agents` is a junction to it)
+- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via Open Folder. They DO read files in the project root.
@@ -36,13 +36,13 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 # Claude Code Project Guide: CyrusAsha_SetupGlobalAgents
 
 ## 1. Project Context
-This codebase maintains the **Global AI Agent Configurator for Windows**, automating the configuration of 20+ AI coding tools through NTFS Directory Junctions and optional modular skill synchronization from 51 open-source repositories.
+This codebase maintains the **Global AI Agent Configurator for Windows**, automating the configuration of 20+ AI coding tools through NTFS Directory Junctions and modular skills from 40 open-source repositories.
 
-Claude Code can link individual resource folders; its native configuration home remains intact:
+Claude Code's personal home directory (`~/.claude`) is directly junctioned to this system:
 - `~/.claude/skills` -> `~/.agents/skills`
 - `~/.claude/rules` -> `~/.agents/rules`
 - `~/.claude/commands` -> `~/.agents/commands` (enabling `/CyrusAsha_*` slash commands in Claude Code)
-- Claude native MCP settings are preserved; the central mcp.json is a separate declaration catalog.
+- `~/.claude/mcp.json` -> `~/.agents/mcp.json`
 
 ## 2. Common Development & Verification Commands
 - **Launch Setup (One-Click)**:

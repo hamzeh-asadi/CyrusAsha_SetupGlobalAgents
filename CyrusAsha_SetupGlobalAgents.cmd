@@ -26,8 +26,9 @@ if not exist "%~dp0CyrusAsha_GlobalAgents.ps1" (
 
 )
 
-REM Safe v1.5: default is Plan. Use -Mode Apply to write; use -DeepScan for broader discovery.
+REM Remove the "downloaded from internet" mark, then run the script for this run only.
 
+powershell.exe -NoProfile -Command "Unblock-File -LiteralPath '%~dp0CyrusAsha_GlobalAgents.ps1'" >nul 2>&1
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0CyrusAsha_GlobalAgents.ps1" %*
 

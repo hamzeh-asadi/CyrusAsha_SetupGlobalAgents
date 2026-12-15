@@ -6,7 +6,7 @@ CRITICAL INSTRUCTION FOR GEMINI CLI
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** central `.agents` on any drive (classic `%USERPROFILE%\.agents` is a junction to it)
+- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via Open Folder. They DO read files in the project root.
@@ -38,11 +38,11 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 ## 1. Environment & Architecture Overview
 This project configures and manages the universal AI agent environment on Windows.
 When running within **Antigravity** or **Gemini CLI**:
-- Gemini and Antigravity can link individual resource folders; native configuration stays intact.
+- `%USERPROFILE%\.gemini` and `%USERPROFILE%\.gemini\antigravity` are linked to the central `%USERPROFILE%\.agents` directory.
 - `skills/`, `rules/`, and `commands/` are automatically available in this workspace via the local `.agents` Junction.
 
 ## 2. Terminal & Sandbox Guidelines for Windows
-- **Filesystem Access**: Read the project-local location record and honor filesystem permissions. Installation and project roots may be on any local drive.
+- **Filesystem Access**: In standard sandbox mode on Windows, PowerShell process isolation may restrict execution outside drive `C:`. Use built-in filesystem tools (`read_file`, `write_file`, `edit_file`) for all operations across drives (such as `D:\MyHdd\...`).
 - **Elevated Execution**: Windows Junction creation and profile changes require elevated user approval or `-ExecutionPolicy Bypass`. The launcher `CyrusAsha_SetupGlobalAgents.cmd` handles this cleanly for end users.
 
 ## 3. Core Directives for Gemini / Antigravity

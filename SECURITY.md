@@ -1,4 +1,4 @@
-﻿# Security Policy
+# Security Policy
 
 ## Supported Versions
 
@@ -44,7 +44,7 @@ This project manages multi-agent configurations, Windows Junctions, and MCP serv
 
 ### 3. NTFS Junction Safety
 - Directory Junctions created in project roots (`.agents/`) point to `%USERPROFILE%\.agents`.
-- Preserve the original junction as a rollback copy. Never delete a target directory or use recursive deletion on a junction.
+- To unlink or remove a local `.agents` junction without deleting central data, use `rmdir .agents` (never use recursive delete or `Shift+Delete` in File Explorer).
 - `.gitignore` is configured to prevent committing Junction targets or contents to Git.
 
 ### 4. Upstream Repository Sourcing

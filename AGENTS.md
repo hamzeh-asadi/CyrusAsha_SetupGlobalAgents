@@ -6,7 +6,7 @@ CRITICAL INSTRUCTION FOR ALL AI CODING AGENTS
 This workspace is connected to the central AI agent directory:
 
 - **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)
-- **User path:** central `.agents` on any drive (classic `%USERPROFILE%\.agents` is a junction to it)
+- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)
 
 Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder
 when a project is opened via Open Folder. They DO read files in the project root.
@@ -20,7 +20,7 @@ Before planning, coding, refactoring, UI/UX, SEO, or security work, silently:
 2. Read and enforce `.agents/rules/security-architect.md`
 3. Scan `.agents/skills/` and load the most relevant `SKILL.md` playbooks
 4. Adopt a specialist persona from `.agents/agents/` when the domain is specific
-5. Read the shared MCP declaration catalog; never auto-install or start servers. For repository sync or setup, report the real cache path from .agents/cache-location.json.
+5. Use MCP servers from `.agents/mcp.json`
 6. Honor slash-command playbooks in `.agents/commands/`:
    `/CyrusAsha_Auto` `/CyrusAsha_Skills` `/CyrusAsha_Rules` `/CyrusAsha_Agents` `/CyrusAsha_Hooks` `/CyrusAsha_Commands` `/CyrusAsha_Audit-Security` `/CyrusAsha_PreLaunch-Security` `/CyrusAsha_Compact` `/CyrusAsha_Compress` 
 7. Read and synchronize project domain context and conventions from `knowledge.md` (and `AGENTS.md`).
@@ -44,12 +44,12 @@ Welcome AI Assistant. You are working on **Global AI Agent Configurator for Wind
 ### Core Responsibilities
 - Synchronize 51 curated open-source AI skill repositories, tools, and agent personas into `%USERPROFILE%\.agents`.
 - Establish zero-storage NTFS Directory Junctions from AI editor home directories (`.cursor`, `.claude`, `.gemini`, `.free-pi`, etc.) to central `.agents`.
-- Provide Initialize-AgentWorkspace; preserve native settings and repair only verified temporary link targets.
+- Provide non-destructive project workspace initializers (`Initialize-AgentWorkspace`) via PowerShell profiles with automated stale-junction repair across OS reinstalls.
 - Enforce unified slash commands (`/CyrusAsha_*`) and active governance files (`SECURITY.md`, `AGENTS.md`, `THREAT-MODEL.md`, `SECURITY-CHECKLIST.md`, `knowledge.md`).
 
 ### File Tree & Responsibilities
-- `CyrusAsha_GlobalAgents.ps1`: Safe Scan/Plan/Apply orchestrator. Repository fetch is opt-in; it never runs MCP installers or modifies PowerShell profiles.
-- `CyrusAsha_SetupGlobalAgents.cmd`: Windows CMD launcher; default Plan mode, process-only execution policy.
+- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator. Configures folders, clones 51 repositories, creates junctions, installs slash commands, and updates PowerShell profiles.
+- `CyrusAsha_SetupGlobalAgents.cmd`: One-click Windows CMD launcher. Automatically unblocks script and runs with bypass execution policy.
 - `init-project-files.ps1`: Project-level workspace initializer script providing `Initialize-AgentWorkspace` and aliases (`agents-init`, `ai-init`, `init-agents`, `init-needed-files`).
 - `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (occupies 0 bytes on project drive).
 - `SECURITY.md`: Vulnerability reporting process and NTFS Junction security guide.
@@ -72,12 +72,12 @@ When creating or modifying code in this repository, strictly adhere to the follo
 
 ### Rule 2: Non-Destructive Content Updates
 - Never overwrite entire user files. Use regex-based block replacement bounded by `<!-- GLOBAL-AI-AGENTS:START -->` and `<!-- GLOBAL-AI-AGENTS:END -->` (or `# >>> GLOBAL-AI-AGENTS-START >>>`).
-- Any user content outside delimiters must be preserved verbatim. Resource conflicts and native MCP configuration remain untouched.
+- Any user content outside delimiters must be preserved verbatim.
 
 ### Rule 3: NTFS Junction Safety & OS Reinstall Resilience
 - Always create folder links using `ItemType Junction` (or `mklink /J`).
-- Never recursively delete a junction. Retain the previous junction as a rollback copy and verify the destination before linking.
-- When inspecting junctions, verify target validity and accessibility. Only confirmed temporary targets are repaired automatically with a retained backup. Other target conflicts require explicit review.
+- Never delete a junction using recursive delete commands (`Remove-Item -Recurse`), as this may erase the target central repository. Use `rmdir <link>` in CMD.
+- When inspecting junctions, verify target validity and accessibility. If broken or pointing to a previous Windows installation profile, cleanly remove and re-point the junction.
 
 ### Rule 4: Slash Command Dual Naming
 - Whenever defining or updating custom slash commands, create both:

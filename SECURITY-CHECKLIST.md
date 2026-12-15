@@ -1,4 +1,4 @@
-﻿# Pre-Release & Deployment Security Checklist
+# Pre-Release & Deployment Security Checklist
 
 This checklist must be reviewed before committing, tagging, or releasing any updates to the **Global AI Agent Configurator** repository on GitHub.
 
@@ -23,7 +23,7 @@ This checklist must be reviewed before committing, tagging, or releasing any upd
 ## 3. PowerShell Security & Execution
 - [ ] **Execution Policy**: Scripts do not alter machine-wide ExecutionPolicy (`-Scope Process` or `-Scope CurrentUser` only).
 - [ ] **Error Handling**: `$ErrorActionPreference` is handled gracefully without crashing active user sessions.
-- [ ] **Read-only defaults**: Scan and Plan perform no writes; no Unblock-File or MCP install occurs.
+- [ ] **Unblock-File Safety**: `CyrusAsha_SetupGlobalAgents.cmd` unblocks only its sibling script, avoiding wide filesystem unblocking.
 - [ ] **No Arbitrary Remote Code Execution**: Ensure no `Invoke-Expression` (`iex`) is executed against unvalidated remote URLs.
 
 ---

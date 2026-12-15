@@ -5,11 +5,10 @@
 
 .DESCRIPTION
     Desktop apps (Freebuff, Codebuff) and many CLIs (Codex, Claude Code, Gemini,
-    Cursor, Copilot) do not read the central .agents when you open a folder from
+    Cursor, Copilot) do not read %USERPROFILE%\.agents when you open a folder from
     the GUI. They read files in the project root. This command:
 
-      1. Junctions  <project>\.agents  ->  central .agents on ANY drive   (if missing)
-         (resolved via GLOBAL_AGENTS_ROOT / junction target / %USERPROFILE%\.agents)
+      1. Junctions  <project>\.agents  ->  %USERPROFILE%\.agents   (if missing)
       2. Creates or UPDATES AGENTS.md, knowledge.md, CLAUDE.md, GEMINI.md
          using a marked block. Anything you wrote outside that block is kept.
       3. Points every agent at .agents/rules, .agents/skills, .agents/mcp.json
@@ -31,7 +30,7 @@
 .EXAMPLE
     ai-init
 .EXAMPLE
-    init-needed-files C:\Projects\MyApp
+    init-needed-files D:\MyHdd\VS-Project\MyApp
 .EXAMPLE
     Initialize-AgentWorkspace -Path . -Full
 #>
@@ -57,19 +56,13 @@ function Initialize-AgentWorkspace {
         return
     }
 
-    # The helper is stored alongside this script; a temp central is rejected.
-    . (Join-Path $PSScriptRoot 'GlobalAgents.Safe.ps1')
-    try { $CentralDir=Get-GaCentral } catch { Write-Warning $_.Exception.Message; return }
-
-    try {
-        $repositoryCache=Get-GaRepoCache -Central $CentralDir
-        $locationRecord=Set-GaLocationRecord -Central $CentralDir -RepoCache $repositoryCache
-        Write-Host ("[CACHE] Repository cache: " + $repositoryCache) -ForegroundColor Cyan
-        Write-Host ("[CACHE] Local machine record: " + $locationRecord) -ForegroundColor DarkGray
-    } catch {
-        # Cache is optional; never create a duplicate when its recorded drive is unavailable.
-        Write-Warning ("Cache location unavailable: " + $_.Exception.Message)
+    $CentralDir = Join-Path $env:USERPROFILE '.agents'
+    if (-not (Test-Path -LiteralPath $CentralDir)) {
+        Write-Host ('[ERROR] Central directory missing: ' + $CentralDir) -ForegroundColor Red
+        Write-Host '        Run setup-global-agents.ps1 first.' -ForegroundColor Red
+        return
     }
+
     Write-Host ('[INIT] Project: ' + $ProjectPath) -ForegroundColor Green
 
     function Get-GaDiscovery {
@@ -91,7 +84,7 @@ function Initialize-AgentWorkspace {
             'This workspace is connected to the central AI agent directory:',
             '',
             '- **Project path:** `.agents/`  (junction created by Initialize-AgentWorkspace)',
-        '- **Local paths:** read .agents/cache-location.json for the actual central and repository cache paths.',
+            '- **User path:** `%USERPROFILE%\.agents`  (`~/.agents`)',
             '',
             'Desktop apps such as **Freebuff** and **Codebuff** do not read the user-level folder',
             'when a project is opened via Open Folder. They DO read files in the project root.',
@@ -132,15 +125,15 @@ function Initialize-AgentWorkspace {
         if ($isConfigurator) {
             return @(
                 '',
-                ('# 🤖 Project Operating Guide: ' + $projName),
+                ('# ðŸ¤– Project Operating Guide: ' + $projName),
                 '',
-            ('This workspace contains Global AI Agent Configurator for Windows (' + $projName + '). Read .agents/cache-location.json for the actual local paths.'),
+                ('This workspace contains **Global AI Agent Configurator for Windows** (`' + $projName + '`), linking 19+ AI coding assistants (Antigravity, Cursor, Claude Code, Gemini CLI, Copilot, Freebuff, Windsurf, Cline, Roo, Continue, etc.) to a centralized configuration repository located at `%USERPROFILE%\.agents`.'),
                 '',
                 '## 1. Project Architecture & Components',
                 '- `CyrusAsha_GlobalAgents.ps1`: Primary orchestrator (Junctions, repo sync, slash commands, profile hooks).',
                 '- `CyrusAsha_SetupGlobalAgents.cmd`: Bootstrap launcher with execution policy bypass.',
                 '- `init-project-files.ps1`: Workspace initializer command (`Initialize-AgentWorkspace`).',
-            '- .agents/: NTFS Directory Junction to the machine-local central directory (see cache-location.json).',
+                '- `.agents/`: NTFS Directory Junction pointing to `%USERPROFILE%\.agents` (0 bytes physical disk storage).',
                 '- Governance Files: `SECURITY.md`, `SECURITY-CHECKLIST.md`, `THREAT-MODEL.md`, `CONTRIBUTING.md`, `.env.example`.',
                 '',
                 '## 2. Agent Operating Guidelines',
@@ -160,14 +153,14 @@ function Initialize-AgentWorkspace {
 
         return @(
             '',
-            ('# 🤖 Project Operating Guide: ' + $projName),
+            ('# ðŸ¤– Project Operating Guide: ' + $projName),
             '',
             ('Welcome AI Assistant. You are working on **' + $projName + '** (' + $stackDesc + ').'),
             '',
             '## 1. Project Overview & Architecture',
             ('- Workspace Path: `' + $TargetProjectPath + '`'),
             ('- Primary Stack: ' + $stackDesc),
-            '- Central AI Config: Linked via .agents/; read cache-location.json for the repository cache.'
+            '- Central AI Config: Linked via `.agents/` to `%USERPROFILE%\.agents`.',
             '',
             '## 2. Operating Guidelines for AI Agents',
             '- **Rule Compliance**: Enforce all project rules in `.agents/rules/` before modifying code.',
@@ -229,12 +222,57 @@ function Initialize-AgentWorkspace {
         Set-Content -Path $FilePath -Value $updated -Encoding UTF8 -NoNewline
     }
 
-    # 1) Preserve every non-temporary target or regular folder; repair only
-    # the link itself, retaining the original link under a backup name.
-    $LocalAgents=Join-Path $ProjectPath '.agents'
-    $status=Repair-GaLink -LinkPath $LocalAgents -Central $CentralDir -Apply -CreateMissing
-    Write-Host ("  [LINK] " + $status + " " + $LocalAgents)
-    if($status -notin @('Healthy','Repaired')){Write-Warning 'Existing local resources preserved; project instructions were not redirected.';return}
+    # 1) Junction .agents -> ~/.agents (Verify health, repair broken/stale junctions from OS reinstallation)
+    $LocalAgents = Join-Path $ProjectPath '.agents'
+    $needsJunction = $true
+    $existingItem = Get-Item -LiteralPath $LocalAgents -Force -ErrorAction SilentlyContinue
+
+    if ($null -ne $existingItem) {
+        $isReparse = [bool]($existingItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+        if ($isReparse) {
+            $currentTarget = $existingItem.Target
+            if ($currentTarget -is [array]) { $currentTarget = $currentTarget[0] }
+
+            $targetAccessible = $false
+            try { $targetAccessible = Test-Path -LiteralPath $LocalAgents -ErrorAction Stop } catch { $targetAccessible = $false }
+
+            if (($currentTarget -eq $CentralDir) -and $targetAccessible) {
+                Write-Host ('  [OK]     ' + $LocalAgents + ' -> ' + $CentralDir + ' (Healthy Junction)') -ForegroundColor DarkGray
+                $needsJunction = $false
+            } else {
+                Write-Host ('  [REPAIR] Stale or inaccessible .agents junction found (Target: ' + $currentTarget + '). Re-linking...') -ForegroundColor DarkYellow
+                cmd /c rmdir "`"$LocalAgents`"" > $null 2>&1
+                $needsJunction = $true
+            }
+        } else {
+            # Regular directory: if empty, replace with junction
+            $subItems = Get-ChildItem -LiteralPath $LocalAgents -Force -ErrorAction SilentlyContinue
+            if ($null -eq $subItems -or $subItems.Count -eq 0) {
+                Write-Host ('  [REPAIR] Empty .agents directory found. Replacing with junction...') -ForegroundColor DarkYellow
+                Remove-Item -LiteralPath $LocalAgents -Force -Recurse -ErrorAction SilentlyContinue
+                $needsJunction = $true
+            } else {
+                Write-Host ('  [WARN]   ' + $LocalAgents + ' is a non-empty regular folder. Preserving existing contents.') -ForegroundColor DarkYellow
+                $needsJunction = $false
+            }
+        }
+    }
+
+    if ($needsJunction) {
+        $linked = $false
+        try {
+            New-Item -ItemType Junction -Path $LocalAgents -Target $CentralDir -ErrorAction Stop | Out-Null
+            $linked = $true
+        } catch {
+            cmd /c mklink /J "`"$LocalAgents`"" "`"$CentralDir`"" > $null 2>&1
+            $linked = Test-Path -LiteralPath $LocalAgents
+        }
+        if ($linked) {
+            Write-Host ('  [LINK]   ' + $LocalAgents + '  ->  ' + $CentralDir) -ForegroundColor DarkGray
+        } else {
+            Write-Host '  [WARN]   Could not create .agents junction (Developer Mode / permissions).' -ForegroundColor DarkYellow
+        }
+    }
 
     # 2) Root instruction files that GUI apps actually open (with tailored project operating guides)
     $ProjectOperatingGuide = Get-GaProjectOperatingGuide -TargetProjectPath $ProjectPath
