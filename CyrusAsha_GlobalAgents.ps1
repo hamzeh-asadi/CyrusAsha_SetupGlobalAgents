@@ -212,6 +212,7 @@ Set-Content -Path $AutoRuleFile -Encoding UTF8 -Value @(
     '- **Persona Adoption**: Check `~/.agents/agents/` and adopt the mindset of the most relevant specialist sub-agent.',
     '- **Rule Enforcement**: Always comply with active architectural and security constraints in `~/.agents/rules/`.',
     '- **MCP Utilization**: Proactively use configured MCP tools in `mcp.json` whenever external data or file manipulation is needed.',
+    '- **Context Governance**: Load cat-context-governance for large outputs; use installed Context Mode MCP where supported, respect permissions, and never install or trust native hooks automatically.',
     '',
     '## 2. Mandatory Continuous Compression & Context Optimization:',
     '- **Chat Output Compression**: Always keep responses maximally dense, compact, and high-signal. Eliminate pleasantries, conversational filler, redundant greetings, and long prose. Prioritize telegraphic summaries, tables, and exact code diffs.',
@@ -511,6 +512,71 @@ if (-not (Test-Path -LiteralPath $PreCompactHookFile)) {
 # ------------------------------------------------------------------------------
 # 7. mcp.json (create only if missing - never overwrite user secrets)
 # ------------------------------------------------------------------------------
+# Context Mode is a locally installed, optional runtime. This adds only its address.
+# Append inside the existing JSON object without reserializing any user's entries.
+function Add-ContextModeMcp {
+    param([Parameter(Mandatory=$true)][string]$Path)
+    $original = [IO.File]::ReadAllBytes($Path)
+    $bom = $original.Length -ge 3 -and $original[0] -eq 239 -and $original[1] -eq 187 -and $original[2] -eq 191
+    $offset = if ($bom) { 3 } else { 0 }
+    $encoding = New-Object System.Text.UTF8Encoding($false, $true)
+    $json = $encoding.GetString($original, $offset, $original.Length - $offset)
+    $parsed = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+    $servers = $parsed.PSObject.Properties['mcpServers']
+    if (-not $servers -or $servers.Value -isnot [PSCustomObject]) {
+        throw 'Expected an mcpServers JSON object; no configuration was changed.'
+    }
+    if ($servers.Value.PSObject.Properties['context-mode']) { return $false }
+
+    # JSON strings are single tokens, including escaped characters and braces.
+    $tokens = [regex]::Matches($json, '"(?:\\.|[^"\\])*"|[{}\[\]:,]')
+    $depth=0; $open=-1; $close=-1
+    for ($i=0; $i -lt $tokens.Count; $i++) {
+        $v=$tokens[$i].Value
+        if ($depth -eq 1 -and $v -ceq '"mcpServers"' -and $i+2 -lt $tokens.Count -and $tokens[$i+1].Value -eq ':' -and $tokens[$i+2].Value -eq '{') {
+            $open=$i+2
+            break
+        }
+        if ($v -eq '{' -or $v -eq '[') { $depth++ }
+        elseif ($v -eq '}' -or $v -eq ']') { $depth-- }
+    }
+    if ($open -lt 0) { throw 'Cannot locate mcpServers safely; no configuration was changed.' }
+    $depth=0
+    for ($i=$open; $i -lt $tokens.Count; $i++) {
+        $v=$tokens[$i].Value
+        if ($v -eq '{' -or $v -eq '[') { $depth++ }
+        elseif ($v -eq '}' -or $v -eq ']') {
+            $depth--
+            if ($depth -eq 0) { $close=$tokens[$i].Index; break }
+        }
+    }
+    if ($close -lt 0) { throw 'Cannot locate closing mcpServers brace.' }
+    $pos=$close
+    while ($pos -gt $tokens[$open].Index+1 -and [char]::IsWhiteSpace($json[$pos-1])) { $pos-- }
+    $newline=if ($json.Contains([string][char]13+[char]10)) { [string][char]13+[char]10 } else { [string][char]10 }
+    $comma=if (@($servers.Value.PSObject.Properties).Count -gt 0) { ',' } else { '' }
+    $insert=$comma+$newline+'    "context-mode": { "command": "context-mode", "args": [] }'
+    if ($pos -eq $close) { $insert+=$newline+'  ' }
+    $updated=$json.Insert($pos,$insert)
+    $check=ConvertFrom-Json -InputObject $updated -ErrorAction Stop
+    if ($check.mcpServers.'context-mode'.command -cne 'context-mode') { throw 'MCP validation failed.' }
+    $bytes=$encoding.GetBytes($updated)
+    if ($bom) { $bytes=[byte[]](@(239,187,191)+$bytes) }
+    $temporary=$Path+'.context-mode-'+[guid]::NewGuid().ToString('N')+'.tmp'
+    try {
+        [IO.File]::WriteAllBytes($temporary,$bytes)
+        if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($Path)) -cne [Convert]::ToBase64String($original)) {
+            throw 'MCP configuration changed concurrently; retry after the other writer finishes.'
+        }
+        $backup=$temporary+'.bak'
+        [IO.File]::Replace($temporary,$Path,$backup)
+        [IO.File]::Delete($backup)
+    } finally {
+        if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+    }
+    return $true
+}
+
 if (-not (Test-Path -LiteralPath $McpFile)) {
     $DefaultMcp = @'
 {
@@ -618,6 +684,14 @@ if (-not (Test-Path -LiteralPath $McpFile)) {
         Write-Host "  [WARN] Failed updating mcp.json: $($_.Exception.Message)" -ForegroundColor DarkYellow
     }
     Write-Host "[SKIP] mcp.json already exists - user secrets preserved." -ForegroundColor DarkYellow
+}
+
+try {
+    if (Add-ContextModeMcp -Path $McpFile) {
+        Write-Host "[OK] Added optional context-mode endpoint to central mcp.json" -ForegroundColor Cyan
+    }
+} catch {
+    Write-Host "[WARN] Context Mode entry not added; existing MCP configuration preserved." -ForegroundColor DarkYellow
 }
 
 # Validate Playwright browser installation on Windows
@@ -739,6 +813,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 
         # 10. Memory, Context & Official Ecosystem Extensions (New)
         @{ Name = "claude-mem";                     Url = "https://github.com/thedotmack/claude-mem.git" },
+        @{ Name = "context-mode";                   Url = "https://github.com/mksglu/context-mode.git"; ReferenceOnly = $true },
         @{ Name = "claude-plugins-official";        Url = "https://github.com/anthropics/claude-plugins-official.git" },
         @{ Name = "skills-google";                  Url = "https://github.com/google/skills.git" },
 
@@ -754,15 +829,16 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
         if ($Repo.SkillPath) { $TempRepoDir = Join-Path $env:TEMP ("CyrusAsha-skill-" + $Repo.Name) }
         try {
             if (Test-Path (Join-Path $TempRepoDir ".git")) {
-                if ($Repo.SkillPath) {
+                if ($Repo.SkillPath -or $Repo.ReferenceOnly) {
                     $origin = git -C $TempRepoDir remote get-url origin
                     if ($LASTEXITCODE -ne 0 -or $origin -ne $Repo.Url) { throw "Unexpected git origin in $TempRepoDir; skipped" }
                 }
                 Write-Host "  -> Updating: $($Repo.Name)..." -ForegroundColor Cyan
                 git -C $TempRepoDir pull --quiet
-                if ($Repo.SkillPath -and $LASTEXITCODE -ne 0) { throw "git pull failed with exit code $LASTEXITCODE" }
+                if (($Repo.SkillPath -or $Repo.ReferenceOnly) -and $LASTEXITCODE -ne 0) { throw "git pull failed with exit code $LASTEXITCODE" }
             } else {
                 if (Test-Path $TempRepoDir) {
+                    if ($Repo.ReferenceOnly) { throw "Existing non-Git reference folder preserved: $TempRepoDir" }
                     # A previous clone stopped early (network drop, closed window) and left a folder without .git.
                     # Remove this script-owned temporary folder so the clone can run again.
                     Write-Host "  -> Removing stale temporary folder: $TempRepoDir" -ForegroundColor DarkYellow
@@ -771,7 +847,11 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
                 }
                 Write-Host "  -> Cloning: $($Repo.Name)..." -ForegroundColor Cyan
                 git clone --depth 1 --quiet $Repo.Url $TempRepoDir
-                if ($Repo.SkillPath -and $LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
+                if (($Repo.SkillPath -or $Repo.ReferenceOnly) -and $LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
+            }
+            if ($Repo.ReferenceOnly) {
+                Write-Host "  [OK] Context Mode reference updated; no upstream hooks or skills installed." -ForegroundColor Cyan
+                continue
             }
             if ($Repo.SkillPath) {
                 Copy-CuratedSkill -RepositoryPath $TempRepoDir -SkillPath $Repo.SkillPath -Name $Repo.Name -SkillsDirectory $SkillsDir

@@ -567,3 +567,7 @@ If you know a new skill, MCP server, or AI agent that can strengthen this ecosys
 This project is released under the open-source **MIT License** and is free to use, modify, and distribute for everyone.
 
 این پروژه تحت مجوز متن‌باز **MIT License** منتشر شده است و استفاده، ویرایش و انتشار آن برای همگان آزاد است.
+
+## Optional Context Mode
+
+See [Context Mode integration](CONTEXT-MODE.md) for the optional MCP, CAT governance skill, and native hook setup.

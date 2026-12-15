@@ -40,3 +40,6 @@ jobs:
       - name: Test curated design skill sync
         shell: ${{ matrix.shell }}
         run: ./tests/curated-design-skills.Tests.ps1
+      - name: Test Context Mode MCP append
+        shell: ${{ matrix.shell }}
+        run: ./tests/context-mode.Tests.ps1

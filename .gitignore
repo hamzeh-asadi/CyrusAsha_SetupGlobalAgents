@@ -46,3 +46,6 @@ $RECYCLE.BIN/
 *.user
 *.userosscache
 *.sln.docstates
+
+# Perch local agent config (may contain credentials)
+/.perch/
