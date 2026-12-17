@@ -26,10 +26,6 @@ if not exist "%~dp0CyrusAsha_GlobalAgents.ps1" (
 
 )
 
-REM Remove the "downloaded from internet" mark, then run the script for this run only.
-
-powershell.exe -NoProfile -Command "Unblock-File -LiteralPath '%~dp0CyrusAsha_GlobalAgents.ps1'" >nul 2>&1
-
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0CyrusAsha_GlobalAgents.ps1" %*
 
 set EXITCODE=%ERRORLEVEL%

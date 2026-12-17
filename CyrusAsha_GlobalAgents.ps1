@@ -26,6 +26,11 @@
 # Run ONCE as Administrator (first run). Re-running is always safe and idempotent.
 # ==============================================================================
 
+# This launcher applies changes; unsupported arguments must not trigger setup.
+if ($args.Count -gt 0) {
+    [Console]::Error.WriteLine('Unsupported setup arguments. No Plan mode is available; no setup changes were made.')
+    exit 2
+}
 $ErrorActionPreference = "Continue"
 $script:Version = "1.3.1"
 $script:StartMarker = "<!-- GLOBAL-AI-AGENTS:START -->"
@@ -181,12 +186,22 @@ Before planning, coding, refactoring, UI/UX, SEO, or security work, silently:
 
 1. Read and enforce `.agents/rules/00-auto-orchestrator.md`
 2. Read and enforce `.agents/rules/security-architect.md`
-3. Scan `.agents/skills/` and load the most relevant `SKILL.md` playbooks
+3. Read `.agents/rules/01-cat-skills.md` (or `~/.agents/rules/01-cat-skills.md`) and load the applicable `SKILL.md` playbooks; for workflow design, use cat-workflow-reference as a read-only reference
 4. Adopt a specialist persona from `.agents/agents/` when the domain is specific
 5. Use MCP servers from `.agents/mcp.json`
 6. Honor slash-command playbooks in `.agents/commands/`:
    `/CyrusAsha_Auto` `/CyrusAsha_Skills` `/CyrusAsha_Rules` `/CyrusAsha_Agents` `/CyrusAsha_Hooks` `/CyrusAsha_Commands` `/CyrusAsha_Audit-Security` `/CyrusAsha_PreLaunch-Security` `/CyrusAsha_Compact` `/CyrusAsha_Compress`
 7. Read and synchronize project domain context and conventions from `knowledge.md` (and `AGENTS.md`).
+
+## Required CAT skill and Context Mode policy
+
+Required CAT preflight: before each task, read .agents/rules/01-cat-skills.md and cat-context-governance/SKILL.md under .agents/skills/; fall back to ~/.agents when needed. Apply cat-3d-design-system (declared name cat-cyrusasha-design-system) to UI/UX, cat-dotnet-clean-cqrs-blueprint to .NET, and cat-workflow-reference to workflow design.
+
+Context Mode is REQUIRED for large logs, builds, tests, searches, and document batches whenever suitable, authorized Context Mode tools are callable in this session. Use them before ingesting bulk output and retrieve only bounded snippets. Routine small output may use normal tools.
+
+If Context Mode is unavailable, denied, or fails, disclose the limitation and filter locally to relevant counts, paths, errors, and short excerpts. Never dump bulk output, index secrets, bypass permissions, automatically install tools or hooks, or claim a tool or hook ran without evidence. Record concise checkpoints in long sessions.
+
+Include these CAT and Context Mode requirements in every new first-party agent or subagent definition you author. Do not rewrite imported third-party agent definitions.
 
 If `.agents/` is missing, run inside the project root:
 
@@ -198,9 +213,24 @@ Do not ignore this index. Treat `.agents/` as the single source of truth.
 }
 
 # ------------------------------------------------------------------------------
-# 3. Global rules (owned by this suite; regenerated each run)
+# 3. Global rules (preserve existing orchestrator and CAT policy)
 # ------------------------------------------------------------------------------
+function Install-CatSkillPolicy {
+    param([Parameter(Mandatory=$true)][string]$Source, [Parameter(Mandatory=$true)][string]$RulesDirectory)
+    if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { throw 'Bundled CAT policy is missing.' }
+    [void][IO.Directory]::CreateDirectory($RulesDirectory)
+    $destination = Join-Path $RulesDirectory '01-cat-skills.md'
+    try {
+        [IO.File]::Copy($Source, $destination, $false)
+        return $true
+    } catch [IO.IOException] {
+        if (Test-Path -LiteralPath $destination -PathType Leaf) { return $false }
+        throw
+    }
+}
+
 $AutoRuleFile = Join-Path $RulesDir "00-auto-orchestrator.md"
+if (-not (Test-Path -LiteralPath $AutoRuleFile)) {
 Set-Content -Path $AutoRuleFile -Encoding UTF8 -Value @(
     '# Rule: Autonomous Agent Orchestration & Discovery Protocol',
     'Description: Always-on background protocol enabling the AI agent to automatically discover and apply skills, rules, sub-agents, hooks, and MCP tools without waiting for explicit slash commands.',
@@ -208,7 +238,7 @@ Set-Content -Path $AutoRuleFile -Encoding UTF8 -Value @(
     '## 1. Automatic Context & Skill Routing (Pre-Response Phase):',
     'Before executing any complex coding, architecture, UI/UX, SEO, or security task, silently perform the following:',
     '- **Project Knowledge Synchronization**: Read `knowledge.md` (and `AGENTS.md`) in the project root to absorb stack guidelines, architectural decisions, and domain rules.',
-    '- **Skill Matching**: Check `~/.agents/skills/` (or `.agents/skills/`) for relevant `SKILL.md` playbooks.',
+    '- **Skill Matching**: Read the CAT policy at .agents/rules/01-cat-skills.md (or ~/.agents/rules/01-cat-skills.md), then check `~/.agents/skills/` (or `.agents/skills/`) for relevant `SKILL.md` playbooks.',
     '- **Persona Adoption**: Check `~/.agents/agents/` and adopt the mindset of the most relevant specialist sub-agent.',
     '- **Rule Enforcement**: Always comply with active architectural and security constraints in `~/.agents/rules/`.',
     '- **MCP Utilization**: Proactively use configured MCP tools in `mcp.json` whenever external data or file manipulation is needed.',
@@ -222,7 +252,11 @@ Set-Content -Path $AutoRuleFile -Encoding UTF8 -Value @(
     '## 3. Self-Verification:',
     '- Before finalizing code changes, verify compliance against loaded skills, linter rules, and security checklists.'
 ) | Out-Null
+}
 Write-Host "[OK] Rule: $AutoRuleFile" -ForegroundColor Cyan
+if (Install-CatSkillPolicy -Source (Join-Path $PSScriptRoot 'assets/CyrusAsha-Rules/01-cat-skills.md') -RulesDirectory $RulesDir) {
+    Write-Host '[OK] Bundled CAT skill policy installed.' -ForegroundColor Cyan
+}
 
 $CompressRuleFile = Join-Path $RulesDir "compress-communication.md"
 Set-Content -Path $CompressRuleFile -Encoding UTF8 -Value @(
@@ -514,8 +548,12 @@ if (-not (Test-Path -LiteralPath $PreCompactHookFile)) {
 # ------------------------------------------------------------------------------
 # Context Mode is a locally installed, optional runtime. This adds only its address.
 # Append inside the existing JSON object without reserializing any user's entries.
-function Add-ContextModeMcp {
-    param([Parameter(Mandatory=$true)][string]$Path)
+function Add-MissingMcpServers {
+    param([Parameter(Mandatory=$true)][string]$Path, [Parameter(Mandatory=$true)][System.Collections.IDictionary]$Entries)
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'MCP update requires a regular file; the original was not changed.'
+    }
     $original = [IO.File]::ReadAllBytes($Path)
     $bom = $original.Length -ge 3 -and $original[0] -eq 239 -and $original[1] -eq 187 -and $original[2] -eq 191
     $offset = if ($bom) { 3 } else { 0 }
@@ -526,16 +564,25 @@ function Add-ContextModeMcp {
     if (-not $servers -or $servers.Value -isnot [PSCustomObject]) {
         throw 'Expected an mcpServers JSON object; no configuration was changed.'
     }
-    if ($servers.Value.PSObject.Properties['context-mode']) { return $false }
+    $missing = @($Entries.Keys | Where-Object { -not $servers.Value.PSObject.Properties[[string]$_] })
+    if ($missing.Count -eq 0) { return $false }
 
     # JSON strings are single tokens, including escaped characters and braces.
-    $tokens = [regex]::Matches($json, '"(?:\\.|[^"\\])*"|[{}\[\]:,]')
+    $tokens = [regex]::Matches($json, '"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|[{}\[\]:,]')
+    if (@($tokens | Where-Object { $_.Value.StartsWith('/') }).Count) {
+        throw 'MCP configuration with comments was left unchanged.'
+    }
     $depth=0; $open=-1; $close=-1
     for ($i=0; $i -lt $tokens.Count; $i++) {
         $v=$tokens[$i].Value
-        if ($depth -eq 1 -and $v -ceq '"mcpServers"' -and $i+2 -lt $tokens.Count -and $tokens[$i+1].Value -eq ':' -and $tokens[$i+2].Value -eq '{') {
-            $open=$i+2
-            break
+        if ($depth -eq 1 -and $v.StartsWith('"') -and $i+2 -lt $tokens.Count -and $tokens[$i+1].Value -eq ':') {
+            $propertyName = (ConvertFrom-Json -InputObject ('{"name":' + $v + '}') -ErrorAction Stop).name
+            if ($propertyName -ieq 'mcpServers') {
+                if ($open -ge 0 -or $propertyName -cne 'mcpServers' -or $tokens[$i+2].Value -ne '{') {
+                    throw 'Ambiguous mcpServers object; no configuration was changed.'
+                }
+                $open=$i+2
+            }
         }
         if ($v -eq '{' -or $v -eq '[') { $depth++ }
         elseif ($v -eq '}' -or $v -eq ']') { $depth-- }
@@ -555,14 +602,19 @@ function Add-ContextModeMcp {
     while ($pos -gt $tokens[$open].Index+1 -and [char]::IsWhiteSpace($json[$pos-1])) { $pos-- }
     $newline=if ($json.Contains([string][char]13+[char]10)) { [string][char]13+[char]10 } else { [string][char]10 }
     $comma=if (@($servers.Value.PSObject.Properties).Count -gt 0) { ',' } else { '' }
-    $insert=$comma+$newline+'    "context-mode": { "command": "context-mode", "args": [] }'
-    if ($pos -eq $close) { $insert+=$newline+'  ' }
-    $updated=$json.Insert($pos,$insert)
-    $check=ConvertFrom-Json -InputObject $updated -ErrorAction Stop
-    if ($check.mcpServers.'context-mode'.command -cne 'context-mode') { throw 'MCP validation failed.' }
+    $lines = foreach ($name in $missing) {
+        '    ' + (ConvertTo-Json -InputObject ([string]$name) -Compress) + ': ' + (ConvertTo-Json -InputObject $Entries[$name] -Compress -Depth 10)
+    }
+    $insert = $comma + $newline + ($lines -join (',' + $newline))
+    if ($pos -eq $close) { $insert += $newline + '  ' }
+    $updated = $json.Insert($pos, $insert)
+    $check = ConvertFrom-Json -InputObject $updated -ErrorAction Stop
+    foreach ($name in $missing) {
+        if (-not $check.mcpServers.PSObject.Properties[[string]$name]) { throw 'MCP validation failed.' }
+    }
     $bytes=$encoding.GetBytes($updated)
     if ($bom) { $bytes=[byte[]](@(239,187,191)+$bytes) }
-    $temporary=$Path+'.context-mode-'+[guid]::NewGuid().ToString('N')+'.tmp'
+    $temporary=$Path+'.globalagents-'+[guid]::NewGuid().ToString('N')+'.tmp'
     try {
         [IO.File]::WriteAllBytes($temporary,$bytes)
         if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($Path)) -cne [Convert]::ToBase64String($original)) {
@@ -629,84 +681,24 @@ if (-not (Test-Path -LiteralPath $McpFile)) {
 '@
     Set-Content -Path $McpFile -Value $DefaultMcp -Encoding UTF8
     Write-Host "[OK] Created central mcp.json (fill in your tokens)." -ForegroundColor Cyan
-} else {
-    try {
-        $mcpContent = Get-Content -LiteralPath $McpFile -Raw -Encoding UTF8
-        $mcpObj = $mcpContent | ConvertFrom-Json
-        $mcpModified = $false
-
-        # Upgrade legacy/deprecated playwright server to official @playwright/mcp@latest
-        if ($mcpObj.mcpServers.playwright) {
-            $pwArgs = $mcpObj.mcpServers.playwright.args
-            if ($pwArgs -contains "@modelcontextprotocol/server-playwright" -or ($pwArgs -join " ") -like "*@modelcontextprotocol/server-playwright*") {
-                $mcpObj.mcpServers.playwright.args = @("-y", "@playwright/mcp@latest")
-                $mcpModified = $true
-                Write-Host "[UPDATE] Upgraded legacy @modelcontextprotocol/server-playwright to official @playwright/mcp@latest" -ForegroundColor Cyan
-            }
-        } elseif ($mcpObj.mcpServers) {
-            $mcpObj.mcpServers | Add-Member -NotePropertyName "playwright" -NotePropertyValue ([PSCustomObject]@{
-                command = "npx"
-                args    = @("-y", "@playwright/mcp@latest")
-            }) -ErrorAction SilentlyContinue
-            $mcpModified = $true
-            Write-Host "[OK] Added official @playwright/mcp@latest to existing mcp.json" -ForegroundColor Cyan
-        }
-
-        # Ensure codebase-memory is present
-        if ($mcpContent -notmatch '"codebase-memory"') {
-            if ($mcpObj.mcpServers) {
-                $mcpObj.mcpServers | Add-Member -NotePropertyName "codebase-memory" -NotePropertyValue ([PSCustomObject]@{
-                    command = "npx"
-                    args    = @("-y", "codebase-memory-mcp")
-                }) -ErrorAction SilentlyContinue
-                $mcpModified = $true
-                Write-Host "[OK] Added codebase-memory to existing mcp.json" -ForegroundColor Cyan
-            }
-        }
-
-        # Ensure designmd is present (design-system search/download via DESIGN.md)
-        if ($mcpContent -notmatch '"designmd"') {
-            if ($mcpObj.mcpServers) {
-                $mcpObj.mcpServers | Add-Member -NotePropertyName "designmd" -NotePropertyValue ([PSCustomObject]@{
-                    command = "npx"
-                    args    = @("-y", "designmd-mcp")
-                    env     = [PSCustomObject]@{ DESIGNMD_API_KEY = "YOUR_DESIGNMD_API_KEY_HERE" }
-                }) -ErrorAction SilentlyContinue
-                $mcpModified = $true
-                Write-Host "[OK] Added designmd to existing mcp.json" -ForegroundColor Cyan
-            }
-        }
-
-        if ($mcpModified) {
-            $mcpObj | ConvertTo-Json -Depth 10 | Set-Content -Path $McpFile -Encoding UTF8
-        }
-    } catch {
-        Write-Host "  [WARN] Failed updating mcp.json: $($_.Exception.Message)" -ForegroundColor DarkYellow
-    }
-    Write-Host "[SKIP] mcp.json already exists - user secrets preserved." -ForegroundColor DarkYellow
 }
 
+# Register only missing entries; never replace an existing command or credential.
+$DefaultServerEntries = [ordered]@{
+    'playwright'      = [ordered]@{ command = 'npx'; args = @('-y', '@playwright/mcp@latest') }
+    'codebase-memory' = [ordered]@{ command = 'npx'; args = @('-y', 'codebase-memory-mcp') }
+    'designmd'        = [ordered]@{ command = 'npx'; args = @('-y', 'designmd-mcp'); env = [ordered]@{ DESIGNMD_API_KEY = 'YOUR_DESIGNMD_API_KEY_HERE' } }
+    'context-mode'    = [ordered]@{ command = 'context-mode'; args = @() }
+}
 try {
-    if (Add-ContextModeMcp -Path $McpFile) {
-        Write-Host "[OK] Added optional context-mode endpoint to central mcp.json" -ForegroundColor Cyan
+    if (Add-MissingMcpServers -Path $McpFile -Entries $DefaultServerEntries) {
+        Write-Host '[OK] Added missing MCP entries without rewriting existing entries.' -ForegroundColor Cyan
     }
 } catch {
-    Write-Host "[WARN] Context Mode entry not added; existing MCP configuration preserved." -ForegroundColor DarkYellow
+    Write-Host '[WARN] Skipped MCP update; existing configuration could not be updated safely.' -ForegroundColor DarkYellow
 }
 
-# Validate Playwright browser installation on Windows
-$msPlaywrightDir = Join-Path $env:LOCALAPPDATA "ms-playwright"
-if (-not (Test-Path $msPlaywrightDir) -or (Get-ChildItem -Path $msPlaywrightDir -Filter "chromium*" -ErrorAction SilentlyContinue).Count -eq 0) {
-    Write-Host "[PLAYWRIGHT] Chromium binary not detected in $msPlaywrightDir. Installing Playwright Chromium browser..." -ForegroundColor Yellow
-    if (Get-Command npx -ErrorAction SilentlyContinue) {
-        try {
-            cmd /c npx -y playwright install chromium
-            Write-Host "[OK] Playwright Chromium browser installed successfully." -ForegroundColor Cyan
-        } catch {
-            Write-Host "  [WARN] Could not auto-install Playwright browser. Run 'npx playwright install chromium' manually." -ForegroundColor DarkYellow
-        }
-    }
-}
+# Install optional MCP runtimes and browser dependencies separately, not during setup.
 
 # Copy only the selected skill tree; do not discover provider builds or test fixtures.
 # Merge files without deleting locally added files in the destination.
@@ -1306,12 +1298,19 @@ function Initialize-AgentWorkspace {
             '',
             '1. Read and enforce `.agents/rules/00-auto-orchestrator.md`',
             '2. Read and enforce `.agents/rules/security-architect.md`',
-            '3. Scan `.agents/skills/` and load the most relevant `SKILL.md` playbooks',
+            '3. Read `.agents/rules/01-cat-skills.md` (or `~/.agents/rules/01-cat-skills.md`) and load the applicable `SKILL.md` playbooks; for workflow design, use cat-workflow-reference as a read-only reference',
             '4. Adopt a specialist persona from `.agents/agents/` when the domain is specific',
             '5. Use MCP servers from `.agents/mcp.json`',
             '6. Honor slash-command playbooks in `.agents/commands/`:',
             '   `/CyrusAsha_Auto` `/CyrusAsha_Skills` `/CyrusAsha_Rules` `/CyrusAsha_Agents` `/CyrusAsha_Hooks` `/CyrusAsha_Commands` `/CyrusAsha_Audit-Security` `/CyrusAsha_PreLaunch-Security` `/CyrusAsha_Compact` `/CyrusAsha_Compress` ',
             '7. Read and synchronize project domain context and conventions from `knowledge.md` (and `AGENTS.md`).',
+            '',
+            '## Required CAT skill and Context Mode policy',
+            '',
+            'Required CAT preflight: before each task, read .agents/rules/01-cat-skills.md and cat-context-governance/SKILL.md under .agents/skills/; fall back to ~/.agents when needed. Apply cat-3d-design-system (declared name cat-cyrusasha-design-system) to UI/UX, cat-dotnet-clean-cqrs-blueprint to .NET, and cat-workflow-reference to workflow design.',
+            'Context Mode is REQUIRED for large logs, builds, tests, searches, and document batches whenever suitable, authorized Context Mode tools are callable in this session. Use them before ingesting bulk output and retrieve only bounded snippets. Routine small output may use normal tools.',
+            'If Context Mode is unavailable, denied, or fails, disclose the limitation and filter locally to relevant counts, paths, errors, and short excerpts. Never dump bulk output, index secrets, bypass permissions, automatically install tools or hooks, or claim a tool or hook ran without evidence. Record concise checkpoints in long sessions.',
+            'Include these CAT and Context Mode requirements in every new first-party agent or subagent definition you author. Do not rewrite imported third-party agent definitions.',
             '',
             'If `.agents/` is missing, run in PowerShell from the project root:',
             '',
@@ -1654,12 +1653,12 @@ function Invoke-GlobalAgentsPreflight {
 function freebuff {
     Invoke-GlobalAgentsPreflight
     `$real = Get-Command 'freebuff.*' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (`$real) { & `$real.Source @args } else { npx -y freebuff @args }
+    if (`$real) { & `$real.Source @args } else { Write-Warning 'freebuff CLI is not installed on PATH. Install it manually if needed; no automatic download was started.' }
 }
 function codebuff {
     Invoke-GlobalAgentsPreflight
     `$real = Get-Command 'codebuff.*' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (`$real) { & `$real.Source @args } else { npx -y codebuff @args }
+    if (`$real) { & `$real.Source @args } else { Write-Warning 'codebuff CLI is not installed on PATH. Install it manually if needed; no automatic download was started.' }
 }
 function codex {
     Invoke-GlobalAgentsPreflight

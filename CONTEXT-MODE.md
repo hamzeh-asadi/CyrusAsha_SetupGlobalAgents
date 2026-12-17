@@ -1,5 +1,11 @@
 # Context Mode | راهنمای Context Mode
 
+## تجربهٔ استفاده | In practice
+
+[سازندهٔ Context Mode](https://github.com/mksglu/context-mode#benchmarks) کاهش حدود **۹۹٪ در حجم خروجی ابزارِ واردشده به کانتکست مدل** را گزارش کرده است. در تجربهٔ ما، این قابلیت برای لاگ‌ها و خروجی‌های حجیم خوب عمل کرده و با فرستادن فقط بخش‌های مرتبط به مدل، به کاهش مصرف توکن ورودی کمک می‌کند. ما بنچمارک مستقل نگرفته‌ایم و درصدی برای کاهش کل توکن‌ها اعلام نمی‌کنیم.
+
+The [Context Mode creator](https://github.com/mksglu/context-mode#benchmarks) reports about **99% less tool-output data entering model context** in their benchmark. In our use, it has worked well for bulky logs and tool output, helping reduce input-token use by keeping only relevant excerpts in context. We have not run an independent benchmark and do not claim a percentage for total token savings.
+
 ## What GlobalAgents does
 
 - Tracks [Context Mode](https://github.com/mksglu/context-mode) as a reference-only Git repository. No upstream hooks, code, or installer is copied into the central configuration.
@@ -101,3 +107,13 @@ Examples to paste into an agent conversation:
 | No saving on a small result | Normal: the benefit is mainly bounded large tool outputs, not all input tokens |
 | Doctor warns hook-seen not yet | Start a fresh session, use a non-sensitive test tool call, re-run doctor |
 | Incorrect snippets | Ask for the exact source, review its scope, and verify against the original data; do not interpret a partial result as complete |
+
+## Required CAT behavior in generated instructions
+
+Required CAT preflight: before each task, read .agents/rules/01-cat-skills.md and cat-context-governance/SKILL.md under .agents/skills/; fall back to ~/.agents when needed. Apply cat-3d-design-system (declared name cat-cyrusasha-design-system) to UI/UX, cat-dotnet-clean-cqrs-blueprint to .NET, and cat-workflow-reference to workflow design.
+
+Context Mode is REQUIRED for large logs, builds, tests, searches, and document batches whenever suitable, authorized Context Mode tools are callable in this session. Use them before ingesting bulk output and retrieve only bounded snippets. Routine small output may use normal tools.
+
+If Context Mode is unavailable, denied, or fails, disclose the limitation and filter locally to relevant counts, paths, errors, and short excerpts. Never dump bulk output, index secrets, bypass permissions, automatically install tools or hooks, or claim a tool or hook ran without evidence. Record concise checkpoints in long sessions.
+
+Include these CAT and Context Mode requirements in every new first-party agent or subagent definition you author. Do not rewrite imported third-party agent definitions.

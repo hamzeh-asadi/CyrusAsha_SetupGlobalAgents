@@ -580,3 +580,18 @@ This project is released under the open-source **MIT License** and is free to us
 See [Context Mode integration](CONTEXT-MODE.md) for the optional MCP, CAT governance skill, and native hook setup.
 
 راهنمای نصب و استفاده فارسی و انگلیسی: [Context Mode](CONTEXT-MODE.md). دسترسی به فایل مشترک MCP به‌تنهایی به معنای ثبت بومی یا فعال بودن Hook در همه ایجنت‌ها نیست.
+
+[سازندهٔ Context Mode](https://github.com/mksglu/context-mode#benchmarks) حدود **۹۹٪ کاهش در حجم خروجی ابزارِ واردشده به کانتکست** گزارش کرده است. در استفادهٔ ما هم این قابلیت برای خروجی‌های حجیم خوب عمل کرده و به کاهش مصرف توکن ورودی کمک می‌کند؛ بنچمارک مستقل نگرفته‌ایم.
+
+The [Context Mode creator](https://github.com/mksglu/context-mode#benchmarks) reports about **99% less tool-output data entering context**. It has worked well for bulky output in our use; we have not independently benchmarked token savings. See the [Context Mode guide](CONTEXT-MODE.md).
+
+## CAT Workflow Reference / مرجع گردش‌کار CAT
+
+Use `cat-workflow-reference` for business automation and integrations. It treats [n8n examples](https://github.com/zie619/n8n-workflows) as read-only patterns and rebuilds the solution in the existing stack. It does not install or run n8n or import workflows. [Usage and DCC example / راهنمای استفاده و مثال DCC](WORKFLOW-REFERENCE.md).
+
+### Setup preservation / حفظ تنظیمات
+
+- Setup keeps existing MCP entries and appends only missing entries, without reformatting the rest of the JSON. It does not install optional MCP runtimes or Chromium. The launcher has no dry-run/Plan mode and rejects unsupported arguments.
+- The existing `00-auto-orchestrator.md` is preserved. Fresh installations get the bundled `01-cat-skills.md`; existing CAT rules are not overwritten.
+- راه‌انداز تنظیمات موجود MCP را بازنویسی نمی‌کند؛ فقط ورودی‌های غایب را اضافه می‌کند. نصب MCP و Chromium جداگانه است. این راه‌انداز حالت `Plan` ندارد و پارامتر ناشناخته را رد می‌کند.
+- قانون قدیمی `00-auto-orchestrator.md` حفظ می‌شود. نصب تازه قانون CAT را دریافت می‌کند؛ اگر قانون CAT از قبل موجود باشد، دست‌نخورده می‌ماند.

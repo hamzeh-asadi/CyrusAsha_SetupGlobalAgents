@@ -21,4 +21,4 @@ The new palettes are **curated CyrusAsha combinations**, not separate official p
 | DCC | Inspect actual project first | Map --ca-* to the project's existing semantic variables/selectors; keep theme and document controls. |
 | New / other | --ca-* | base.css, palettes.css, 3d.css, optional theme-controller.js. |
 
-Source snapshots are reference assets, not dependencies. The example imports only the portable CSS/JS. No network connection is needed to preview. 
+Source snapshots are reference assets, not dependencies. The example imports only the portable CSS/JS. No network connection is needed to preview.

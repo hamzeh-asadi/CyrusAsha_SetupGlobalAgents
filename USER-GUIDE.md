@@ -90,6 +90,12 @@ Restart the AI tool, open the initialized project, and request the relevant skil
 
 You can also ask the agent to read project `AGENTS.md` and use the relevant centralized skill. Not every host auto-discovers the same folders, frontmatter, slash-command names, MCP formats or hooks. Verify support and do not present simulated personas as independent running agents.
 
+For automation, ask for `cat-workflow-reference`: inspect a few n8n examples without running them, verify official APIs, and implement in the project's existing language. Start with a dry run. [Workflow guide / راهنمای فارسی گردش‌کار](WORKFLOW-REFERENCE.md).
+
+Generated agent instructions require Context Mode for large logs, builds, tests, searches and document batches when suitable tools are authorized and callable. Without those tools, the agent must disclose the limitation and filter locally. This is an instruction policy, not proof of automatic hook enforcement. Include the same block in any new first-party agent or subagent definition; leave imported personas unchanged.
+
+در فایل‌های تولیدی ایجنت، استفاده از Context Mode برای خروجی حجیم وقتی ابزار مجاز و در دسترس باشد الزامی است. اگر در دسترس نباشد، ایجنت باید این را اعلام و خروجی را محلی محدود کند. این الزام جایگزین نصب یا مجوز نیست.
+
 ### 6. MCP and optional Context Mode
 
 The central JSON is `%USERPROFILE%\.agents\mcp.json`. Add only the necessary authorized API keys locally. Some hosts read a separate native config (such as Codex TOML) and require their own MCP registration. Never paste the complete MCP JSON into a chat or publish it to Git. Context Mode entry is appended only if absent; a pre-existing custom entry is preserved.
@@ -105,6 +111,10 @@ context-mode doctor --agents codex
 ```
 
 Restart the agent, then ask it to use `cat-context-governance` with large output. See the [complete Context Mode guide](CONTEXT-MODE.md) before enabling multiple hosts that share a Junction. The hosted Gateway is not required. GlobalAgents does not silently install Context Mode or trust host hooks on each run.
+
+The [Context Mode creator](https://github.com/mksglu/context-mode#benchmarks) reports about **99% less tool-output data entering context**. In our use, it has worked well on large outputs and helps reduce input-token use. We have not independently benchmarked the savings.
+
+طبق [گزارش سازندهٔ Context Mode](https://github.com/mksglu/context-mode#benchmarks)، حجم خروجی ابزارِ واردشده به کانتکست حدود **۹۹٪** کمتر شده است. در تجربهٔ ما هم برای خروجی‌های حجیم خوب عمل کرده و به کاهش مصرف توکن ورودی کمک می‌کند. بنچمارک مستقل نگرفته‌ایم. [راهنمای Context Mode](CONTEXT-MODE.md)
 
 ### 7. Updates, troubleshooting and rollback
 
