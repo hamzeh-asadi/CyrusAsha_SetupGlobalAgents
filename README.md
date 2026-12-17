@@ -2,7 +2,7 @@
   <img src="assets/CyrusAsha-Banner.png" alt="CyrusAsha - Code. Intelligence. Order" width="350" />
 </div>
 
-# 🚀 Global AI Agent Configurator for Windows (v1.3.1 - Enterprise Edition)
+# 🚀 Global AI Agent Configurator for Windows (v1.6.0)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows)](https://microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/Shell-PowerShell%205.1%2B%20%7C%207%2B-5391FE?logo=powershell)](https://microsoft.com/powershell)
@@ -12,9 +12,9 @@
 
 ---
 
-یک اسکریپت جامع، خودکار و یکپارچه **PowerShell (نسخه ۱.۳.۱ - Enterprise Edition)** برای ساخت و پیکربندی پوشه مرجع مرکزی `C:\Users\<Username>\.agents` در ویندوز.
+یک اسکریپت جامع، خودکار و یکپارچه **PowerShell (نسخه ۱.۶.۰)** برای ساخت و پیکربندی پوشه مرجع مرکزی `C:\Users\<Username>\.agents` در ویندوز.
 
-این پروژه تمامی **اسکیل‌ها (Skills)**، **سرورهای MCP**، **قوانین خودکار (Rules)**، **دستورات اسلش (Slash Commands)**، **هوک‌ها (Hooks)** و **ایجنت‌های تخصصی (Sub-Agents)** را از **بیش از ۵۱ مخزن برتر متن‌باز دنیا** یک‌جا دانلود و تنظیم کرده و از طریق **لینک پوشه (Junction / Symbolic Link)** به بیش از ۲۰ ایجنت هوش مصنوعی روی سیستم شما متصل می‌کند.
+این ابزار منابع منتخب ۵۱ مخزن را در پوشهٔ مرکزی گردآوری می‌کند و برای ایجنت‌های سازگار اتصال می‌سازد. فعال بودن اسکیل، MCP یا هوک در هر ایجنت باید جداگانه تأیید شود.
 
 ---
 
@@ -22,7 +22,7 @@
 
 - [Complete installation and user guide / راهنمای جامع نصب و استفاده](USER-GUIDE.md)
 - [Context Mode setup and troubleshooting / راهنمای Context Mode](CONTEXT-MODE.md)
-- [Optional secure MCP key manager / مدیریت امن کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager--مدیریت-اختیاری-کلیدها)
+- [Optional secure MCP key manager / مدیریت امن کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager)
 
 ## English
 
@@ -33,8 +33,8 @@ If you use multiple AI coding agents and development environments simultaneously
 By running this script:
 
 1. **Single Source of Truth:** The folder `C:\Users\<Username>\.agents` becomes the only reference for managing your AI agents.
-2. **Instant sync via Junction / Symbolic Link:** When you add or edit any skill, rule, or MCP server in `.agents`, all connected agents recognize it immediately without re-copying.
-3. **Full autonomous orchestration (`00-auto-orchestrator.md`):** Agents automatically load skills and relevant personas from the central folder before answering any question.
+2. **Shared files through junctions:** Connected folders see the same files. A client may need to restart or reload its own skill catalog. MCP discovery still depends on the client.
+3. **Shared instructions:** The orchestrator and CAT rules guide supported agents. Files on disk alone do not prove a skill, MCP tool, or hook is active.
 4. **Non-destructive:** No file is deleted or fully overwritten. Only the clearly marked block between two comment markers is updated; your content remains untouched.
 
 ---
@@ -48,8 +48,8 @@ By running this script:
 با اجرای این اسکریپت:
 
 1. **مدیریت از یک نقطه مرکزی (Single Source of Truth):** پوشه `C:\Users\<Username>\.agents` تبدیل به تنها مرجع مدیریت ایجنت‌های شما می‌شود.
-2. **همگام‌سازی آنی با Junction / Symlink:** با اضافه کردن یا ویرایش هر اسکیل، قاعده یا سرور MCP در پوشه `.agents`، تمام ایجنت‌ها بلافاصله و بدون نیاز به کپی مجدد آن را شناسایی می‌کنند.
-3. **ارکستراسیون کاملاً خودکار (`00-auto-orchestrator.md`):** ایجنت‌ها قبل از پاسخ به هر سوالی، به صورت خودکار مهارت‌ها و شخصیت مرتبط را از پوشه مرکزی بارگذاری می‌کنند.
+2. **اشتراک فایل با Junction:** پوشه‌های متصل از همان فایل‌های مرکزی استفاده می‌کنند. بعضی ایجنت‌ها به بارگذاری دوبارهٔ فهرست اسکیل یا ثبت MCP در تنظیمات خودشان نیاز دارند.
+3. **دستورالعمل مشترک:** فایل ارکستریتور و قواعد CAT به ایجنت راهنما می‌دهند؛ وجود یک فایل روی دیسک به معنی فعال بودن ابزار یا هوک نیست.
 4. **غیرمخرب بودن:** هیچ فایلی پاک یا بازنویسی کامل نمی‌شود. فقط بلوک مشخص‌شده بین دو مارکر کامنتی آپدیت می‌شود و محتوای شما دست‌نخورده می‌ماند.
 
 ---
@@ -61,7 +61,7 @@ By running this script:
 When you run `CyrusAsha_GlobalAgents.ps1`, the script performs a **two-phase collection and linking** process:
 
 **Phase 1 — Collect (گام ۱ — جمع‌آوری):**
-The script scans all known AI agent home directories on your system (Freebuff, Codebuff, Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Cline, Roo Code, Continue.dev, Trae, Junie, Amazon Q, Hermes, OpenCode, Antigravity, Copilot, and more). It copies all `skills/`, `rules/`, `agents/`, `commands/`, `hooks/`, `mcp.json`, and instruction files (`knowledge.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CODEX.md`) from each agent's home into the central **`%USERPROFILE%\.agents\`** folder.
+Setup checks known agent homes and performs a bounded search of fixed drives for additional recognized installations. It collects supported resource folders into %USERPROFILE%\.agents. A warning at the search limit means some directories were not searched.
 
 **Phase 2 — Link (گام ۲ — لینک‌سازی):**
 The script then creates **Junction / Symbolic Link** connections from each agent's home subfolders back to the central `.agents\` subfolders. For example:
@@ -69,12 +69,12 @@ The script then creates **Junction / Symbolic Link** connections from each agent
 - `C:\Users\<Username>\.claude\rules` → `C:\Users\<Username>\.agents\rules`
 - `C:\Users\<Username>\.codex\agents` → `C:\Users\<Username>\.agents\agents`
 
-This means **every skill installed once in `.agents\skills\` is instantly available to all 20+ supported agents** — no duplicate copying, no configuration drift.
+Junctions share files with connected clients. Customized local folders can be preserved without a link, and an unsupported host may require native registration. Restart the host and check its skill catalog before assuming a skill is active.
 
 **When you install a new skill / When a new SKILL.md appears:**
 1. Drop the skill folder into `%USERPROFILE%\.agents\skills\` (or let the script sync it from GitHub)
 2. All connected agents see it immediately through their linked `skills` folder
-3. Run `/CyrusAsha_Skills` in any agent chat to load and use it
+3. Reload the host if necessary. Use its skill list or read the skill file explicitly; use the slash command only in clients that expose it.
 
 ---
 
@@ -85,7 +85,7 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 هنگامی که اسکریپت `CyrusAsha_GlobalAgents.ps1` اجرا می‌شود، فرآیند **دوگانه جمع‌آوری و لینک‌سازی** انجام می‌شود:
 
 **گام ۱ — جمع‌آوری (Collect):**
-اسکریپت تمامی پوشه‌های خانگی ایجنت‌های هوش مصنوعی شناخته‌شده روی سیستم شما (Freebuff, Codebuff, Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Cline, Roo Code, Continue.dev, Trae, Junie, Amazon Q, Hermes, OpenCode, Antigravity, Copilot, Free-Pi CLI و ...) را اسکن می‌کند و تمامی محتویات پوشه‌های `skills/`, `rules/`, `agents/`, `commands/`, `hooks/`, `mcp.json` و فایل‌های راهنما (`knowledge.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CODEX.md`) را از هر یک از خانه‌های ایجنت‌ها کپی می‌کند و در پوشه مرکزی **`%USERPROFILE%\.agents\`** قرار می‌دهد.
+راه‌انداز ابتدا مسیرهای شناخته‌شده را بررسی می‌کند و روی درایوهای ثابت، جست‌وجوی تکمیلیِ محدود انجام می‌دهد. هشدار رسیدن به سقف یعنی بخشی از پوشه‌ها بررسی نشده‌اند.
 
 **گام ۲ — لینک‌سازی (Link):**
 اسکریپت سپس اتصال‌های **Junction / Symbolic Link** را از زیرپوشه‌های خانه هر ایجنت به زیرپوشه‌های مربوطه در `.agents\` ایجاد می‌کند. به عنوان مثال:
@@ -94,12 +94,12 @@ This means **every skill installed once in `.agents\skills\` is instantly availa
 - `C:\Users\<Username>\.codex\agents` → `C:\Users\<Username>\.agents\agents`
 - `C:\Users\<Username>\.free-pi\skills` → `C:\Users\<Username>\.agents\skills`
 
-این بدان معناست که **هر اسکیل یکبار در `.agents\skills\` نصب شود، برای کلیه ۲۰+ ایجنت پشتیبانی‌شده در لحظه در دسترس است** — بدون کپی تکراری، بدون اختلاف پیکربندی.
+پوشه‌های متصل فایل‌های مشترک را می‌بینند. پوشهٔ سفارشی ممکن است بدون لینک حفظ شود؛ فهرست اسکیل‌های خود ایجنت را بررسی کنید.
 
 **وقتی یک اسکیل جدید نصب می‌شود / When a new SKILL.md appears:**
 1. پوشه اسکیل را در `%USERPROFILE%\.agents\skills\` قرار دهید (یا از طریق سینک گیت‌هاب اسکریپت به آن دسترسی پیدا کند)
 2. کلیه ایجنت‌های متصل بلافاصله از طریق پوشه `skills` لینک‌شده خود آن را می‌بینند
-3. دستور `/CyrusAsha_Skills` را در چت هر ایجنت اجرا کنید تا اسکیل بارگذاری و استفاده شود.
+3. در صورت نیاز ایجنت را دوباره باز کنید و فهرست اسکیل‌ها را ببینید. اگر ایجنت فرمان اسلش را نمایش نمی‌دهد، فایل اسکیل را مستقیم بخوانید.
 
 ---
 
@@ -285,9 +285,9 @@ Hallmark requires Node 18+ for its scripts; browser rendering additionally requi
 
 ## 🔌 MCP Servers Configured in `mcp.json` (10 Servers) / سرورهای MCP پیکربندی‌شده در `mcp.json` (۱۰ سرور)
 
-The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with the following 10 useful servers and linked to all agents:
+A fresh central MCP file starts with the following entries. Existing files are not rebuilt, and individual agents may require their own MCP registration:
 
-فایل `C:\Users\<Username>\.agents\mcp.json` به صورت خودکار با ۱۰ سرور کاربردی زیر ساخته و به تمام ایجنت‌ها لینک می‌شود:
+فایل مرکزی تازه با ورودی‌های زیر ساخته می‌شود. فایل موجود بازنویسی نمی‌شود و بعضی ایجنت‌ها ثبت بومی MCP لازم دارند:
 
 | # | MCP Server | Package / Command | Main Use / کاربرد اصلی |
 |---|:---|:---|:---|
@@ -302,11 +302,11 @@ The file `C:\Users\<Username>\.agents\mcp.json` is automatically created with th
 | 9 | DESIGNmd *(جدید)* | `designmd-mcp` | Search, browse and download 1,000+ DESIGN.md design systems (colors, typography, tokens) straight into the agent, with no browser and only ~2K tokens of context. |
 | 10 | Context Mode (optional) | `context-mode` | Local output indexing and retrieval; requires separately installed runtime and supported native hooks for enforcement. |
 
-> **Note:** The `mcp.json` file is created **only once** and your API tokens/keys are **never overwritten** on re-runs. Legacy `@modelcontextprotocol/server-playwright` is automatically upgraded to official `@playwright/mcp@latest`.
+> **Existing MCP settings:** Setup adds only missing default entries where supported. Existing settings and legacy Playwright entries are preserved, not upgraded automatically. GlobalAgents does not install optional runtimes or Chromium.
 
-> **نکته:** فایل `mcp.json` فقط **یک‌بار** ساخته می‌شود و توکن‌ها/کلیدهای API شما هرگز بازنویسی نمی‌شوند. نسخه قدیمی و منسوخ `@modelcontextprotocol/server-playwright` به صورت خودکار به پکیج رسمی مایکروسافت `@playwright/mcp@latest` ارتقا می‌یابد و باینری‌های کرومیوم برای عملکرد بدون خطای نرم‌افزارها نصب می‌شوند.
+> **تنظیمات MCP موجود:** فقط ورودی‌های پیش‌فرضِ غایب اضافه می‌شوند. تنظیمات قبلی و ورودی قدیمی Playwright دست‌نخورده می‌مانند. نصب Chromium یا ابزارهای اختیاری خودکار نیست.
 
-> **DESIGNmd API key:** searching and browsing work without a key, but downloading, viewing, uploading or deleting `DESIGN.md` files needs a free key from [designmd.ai/api-keys](https://designmd.ai/api-keys). Replace `YOUR_DESIGNMD_API_KEY_HERE` in `mcp.json` with it. / جست‌وجو و مرور بدون کلید کار می‌کند، اما دانلود، مشاهده، آپلود و حذف فایل‌های `DESIGN.md` نیاز به کلید رایگان دارد.
+> **DESIGNmd API key:** When a supported server requires a key, use the [optional key manager](USER-GUIDE.md#optional-mcp-key-manager) rather than adding a real key to shared JSON.
 
 ### 💻 Fast CLI Installation Commands for MCPs / دستورات نصب سریع سرورهای MCP در ترمینال
 
@@ -340,7 +340,7 @@ claude mcp add designmd -e DESIGNMD_API_KEY=dk_your-key-here -- npx -y designmd-
 
 ### 🧠 Global Rules (`~/.agents/rules/` / قوانین سرتاسری)
 
-* **`00-auto-orchestrator.md`** (Autonomous Orchestration & Discovery Protocol): Named with `00-` prefix so it is always the first rule the agent reads. It automatically loads skills, adopts expert personas, leverages MCP tools, and enforces continuous chat and command compression.
+* **`00-auto-orchestrator.md`**: Shared instructions for selecting skills and keeping responses concise. The host decides how it discovers and applies instructions.
 * **`compress-communication.md`** (Mandatory Chat & Command Compression Protocol): Mandates high-density, zero-fluff, telegraphic technical output from all agents. Commands and responses are compressed to preserve context budget and reduce token latency.
 * **`security-architect.md`** (Senior Security & Software Architecture Lead): Obliges the agent to inspect the code repository and audit or generate the 5 key security and governance files (`SECURITY.md`, `AGENTS.md`, `.env.example`, `THREAT-MODEL.md`, `SECURITY-CHECKLIST.md`).
 
@@ -454,37 +454,13 @@ Set-ExecutionPolicy RemoteSigned -Scope Process -Force
 
 ### Alternative: Run with `CyrusAsha_SetupGlobalAgents.cmd` / گزینه جایگزین: اجرای با فایل `CyrusAsha_SetupGlobalAgents.cmd`
 
-Instead of typing PowerShell commands manually, you can use the **`CyrusAsha_SetupGlobalAgents.cmd`** file located next to the script. This file automatically:
+From PowerShell, use the launcher in the checked-out repository. It applies setup changes, rejects unsupported arguments, and does not unblock files or change your persistent execution policy.
 
-1. Removes the "downloaded from internet" mark via `Unblock-File`.
-2. Runs with `-ExecutionPolicy Bypass` (no need to change system policy).
-3. Passes any additional parameters to the script.
+در PowerShell، دستور زیر را از پوشهٔ پروژه بزنید. این اجرا واقعی است، گزینهٔ Plan ندارد و سیاست دائمی PowerShell را تغییر نمی‌دهد.
 
-```cmd
-CyrusAsha_SetupGlobalAgents.cmd
+```powershell
+.\CyrusAsha_SetupGlobalAgents.cmd
 ```
-
-> **Recommendation:** For the first run, open Terminal or CMD as **Run as Administrator** to ensure necessary permissions for creating Junctions and central directories.
-
-به جای تایپ دستورات پاورشل به صورت دستی، می‌توانید از فایل **`CyrusAsha_SetupGlobalAgents.cmd`** که در کنار اسکریپت قرار دارد استفاده کنید. این فایل به صورت خودکار:
-
-1. فایل اسکریپت را از علامت "دانلود شده از اینترنت" (`Unblock-File`) آزاد می‌کند.
-2. با `-ExecutionPolicy Bypass` اجرا می‌شود (لذا نیازی به تغییر Policy سیستم نیست).
-3. هر پارامتر اضافه‌ای را به اسکریپت می‌پردازد.
-
-```cmd
-CyrusAsha_SetupGlobalAgents.cmd
-```
-
-> **توصیه:** برای اولین اجرا توصیه می‌شود ترمینال یا CMD را به صورت **Run as Administrator** باز کنید تا دسترسی‌های لازم برای ساخت Junction و دایرکتوری‌های مرکزی فراهم شود.
-
-### Step 3: Reopen PowerShell / گام سوم: باز کردن دوباره پاورشل
-
-Open a **new** PowerShell window so aliases and functions from `$PROFILE` are loaded.
-
-یک پنجره **جدید** PowerShell باز کنید تا aliasها و توابع از `$PROFILE` بارگذاری شوند.
-
----
 
 ## 📁 Central Folder Structure / ساختار پوشه مرکزی
 
@@ -508,28 +484,11 @@ Open a **new** PowerShell window so aliases and functions from `$PROFILE` are lo
 
 ## ⚙️ After Running the Script / پس از اجرای اسکریپت
 
-### 1. Add API Keys to `mcp.json` / قرار دادن کلیدهای API در فایل `mcp.json`
+### 1. Configure API keys / تنظیم کلیدهای API
 
-Open the central MCP config file in PowerShell:
+For supported local stdio servers, use [the optional MCP key manager](USER-GUIDE.md#optional-mcp-key-manager). It asks for values privately and keeps them out of the shared configuration. For other servers, follow the host's native secret configuration.
 
-```powershell
-notepad "$env:USERPROFILE\.agents\mcp.json"
-```
-
-Replace the default values with your personal keys:
-
-فایل تنظیمات مرکزی MCP را باز کنید:
-
-```powershell
-notepad "$env:USERPROFILE\.agents\mcp.json"
-```
-
-سپس کلیدهای شخصی خود را جایگزین مقادیر پیش‌فرض نمایید:
-
-* **`GITHUB_PERSONAL_ACCESS_TOKEN`**: Your GitHub personal access token. / توکن دسترسی شخصی گیت‌هاب شما.
-* **`BRAVE_API_KEY`**: Brave Search API key. / کلید API موتور جستجوی Brave.
-* **`YOUR_SUPABASE_PAT_TOKEN_HERE`**: Supabase access token (starts with `sbp_`). / توکن دسترسی Supabase (که با `sbp_` شروع می‌شود).
-* **`GSC_CLIENT_EMAIL` & `GSC_PRIVATE_KEY`**: Google Cloud Service Account credentials for Google Search Console connection. / مشخصات Service Account گوگل کلود برای اتصال به Google Search Console.
+برای سرورهای پشتیبانی‌شده، از [مدیر اختیاری کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager) استفاده کنید. کلید واقعی را در JSON مشترک، Git یا چت نگذارید. روش بقیهٔ سرورها به تنظیمات امن خود ایجنت بستگی دارد.
 
 ### 2. Restart Agents / راه‌اندازی مجدد ایجنت‌ها
 
@@ -549,6 +508,7 @@ Whenever you want to update all 51 repositories and skills to the latest GitHub 
 
 | Version | Date | Highlights |
 |:---|:---|:---|
+| **1.6.0** | 2026-12-17 | Bounded fixed-drive agent discovery, additive MCP configuration, optional DPAPI key manager, four CAT skills and bilingual Context Mode and workflow guides. |
 | **1.3.1** | 2026-12-12 | Added `wondelai/skills` (66 book-based marketing, sales, product, UX and architecture skills + 14 guided journeys) as repository #51; README, tool directory and agent knowledge counts updated to 51. |
 | **1.3.0** | 2026-12-05 | Curated design-skill sync: `hallmark` + `impeccable` via new `Copy-CuratedSkill` (skill files only — no upstream installers/hooks, local files preserved); bundled `dotnet-clean-cqrs-blueprint` skill (v2.3.0); repo count now 50; Pester-free sync tests for Windows PowerShell 5.1 & PowerShell 7 added to CI. |
 | 1.2.0 | 2026-11-10 | `vercel-agent-skills`, `imagegen-skills`, `extract-design-system` integrations (48+ repos). |

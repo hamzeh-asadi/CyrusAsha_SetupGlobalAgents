@@ -1,7 +1,7 @@
 # ==============================================================================
 # Global AI Agent Configurator for Windows
 # File: CyrusAsha_GlobalAgents.ps1
-# Version: 1.3.1 (Enterprise Multi-Agent & Resilience Edition)
+# Version: 1.6.0 (Enterprise Multi-Agent & Resilience Edition)
 # Central Directory: %USERPROFILE%\.agents
 #
 # Creator / سازنده:
@@ -32,7 +32,7 @@ if ($args.Count -gt 0) {
     exit 2
 }
 $ErrorActionPreference = "Continue"
-$script:Version = "1.3.1"
+$script:Version = "1.6.0"
 $script:StartMarker = "<!-- GLOBAL-AI-AGENTS:START -->"
 $script:EndMarker   = "<!-- GLOBAL-AI-AGENTS:END -->"
 
