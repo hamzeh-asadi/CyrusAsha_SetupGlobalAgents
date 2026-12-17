@@ -173,6 +173,7 @@ Initialize-AgentWorkspace -Path . -Full
 
 <a id="optional-mcp-key-manager"></a>
 ## Optional MCP key manager / مدیریت اختیاری کلیدها
+For an experimental separate-account alternative for a single GitHub repository, see the [read-only GitHub MCP pilot](pilots/github-readonly/README.md). It is not installed or enabled by GlobalAgents setup. / [پایلوت اختیاری GitHub فقط‌خواندنی با حساب جدا](pilots/github-readonly/README.md) در Setup عادی نصب یا فعال نمی‌شود.
 
 ### English
 

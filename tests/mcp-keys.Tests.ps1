@@ -66,16 +66,27 @@ rl.on('line', line => {
       $pi.FileName=(Get-Process -Id $PID).Path
       $pi.Arguments='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$KeyManagerPath+'" -Mode Run -Server demo -Package @demo/mcp -KeyNames '+$keys+' -StoreRoot "'+$StoreRoot+'"'
       $pi.UseShellExecute=$false;$pi.RedirectStandardInput=$true;$pi.RedirectStandardOutput=$true;$pi.RedirectStandardError=$true
-      $p=[Diagnostics.Process]::Start($pi)
+      $previousEncoding=[Console]::InputEncoding
       try{
-        try{$p.StandardInput.WriteLine('{"id":42}');$p.StandardInput.Close()}catch{}
+        [Console]::InputEncoding=New-Object Text.UTF8Encoding($false)
+        $p=[Diagnostics.Process]::Start($pi)
+      }finally{[Console]::InputEncoding=$previousEncoding}
+      try{
+        # Send MCP wire bytes directly; the shell's console encoding must not
+        # add UTF-16 or a BOM before JSON when this fixture runs under PS 5.1.
+        try{
+          $wire=[Text.Encoding]::UTF8.GetBytes('{"id":42}' + [char]10)
+          $stdin=$p.StandardInput.BaseStream
+          $stdin.Write($wire,0,$wire.Length)
+          $stdin.Dispose()
+        }catch{}
         $out=$p.StandardOutput.ReadToEndAsync();$err=$p.StandardError.ReadToEndAsync()
         if(-not $p.WaitForExit(15000)){$p.Kill();throw 'Fixture timed out'}
         [pscustomobject]@{Exit=$p.ExitCode;Output=$out.GetAwaiter().GetResult();ErrorText=$err.GetAwaiter().GetResult()}
       }finally{$p.Dispose()}
     }
     $result=Invoke-WrapperFixture 'TOKEN,SECOND'
-    Assert-True ($result.Exit -eq 0) 'Wrapper exit failed'
+    Assert-True ($result.Exit -eq 0) ("Synthetic wrapper exit failed (exit code " + $result.Exit + "; stderr present: " + (-not [string]::IsNullOrWhiteSpace($result.ErrorText)) + ")")
     Assert-True ((ConvertFrom-Json $result.Output).ok -eq $true) 'Stdio or environment injection failed'
     Assert-True ([string]::IsNullOrWhiteSpace($result.ErrorText)) 'Unexpected stderr'
     $missing=Invoke-WrapperFixture 'TOKEN,NO_SUCH_KEY'

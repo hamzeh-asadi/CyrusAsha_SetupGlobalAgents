@@ -49,3 +49,6 @@ jobs:
       - name: Test generated CAT and Context Mode instructions
         shell: ${{ matrix.shell }}
         run: ./tests/generated-context-policy.Tests.ps1
+      - name: Test optional read-only GitHub MCP pilot (offline)
+        shell: ${{ matrix.shell }}
+        run: ./tests/github-readonly-pilot.Tests.ps1

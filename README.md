@@ -23,6 +23,7 @@
 - [Complete installation and user guide / راهنمای جامع نصب و استفاده](USER-GUIDE.md)
 - [Context Mode setup and troubleshooting / راهنمای Context Mode](CONTEXT-MODE.md)
 - [Optional secure MCP key manager / مدیریت امن کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager)
+- [Experimental read-only GitHub MCP with a separate Windows account / پایلوت GitHub فقط‌خواندنی با حساب جدا](pilots/github-readonly/README.md)
 
 ## English
 
