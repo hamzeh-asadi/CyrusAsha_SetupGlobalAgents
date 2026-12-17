@@ -78,7 +78,7 @@ function Set-McpEntryText {
     throw 'Could not locate selected server safely.'
 }
 function Set-McpKeyBinding {
-    param([string]$Name,[string]$Key)
+    param([string]$Name,[string[]]$Key)
     $original=[IO.File]::ReadAllBytes($ConfigPath)
     $encoding=New-Object Text.UTF8Encoding($false,$true)
     $bom=$original.Length -ge 3 -and $original[0] -eq 239 -and $original[1] -eq 187 -and $original[2] -eq 191
@@ -88,17 +88,21 @@ function Set-McpKeyBinding {
     $entry=$config.mcpServers.PSObject.Properties[$Name].Value
     $binding=Get-McpBinding $entry
     if(-not $binding){throw 'This server is not an eligible npx MCP.'}
-    if($Key -notin $binding.Keys -and (-not $entry.env -or -not $entry.env.PSObject.Properties[$Key])){throw 'Key is not configured for this server.'}
-    if(-not [IO.File]::Exists((Get-KeyPath $Name $Key))){throw 'Save the key before connecting the server.'}
+    foreach($selectedKey in $Key){
+        if($selectedKey -notin $binding.Keys -and (-not $entry.env -or -not $entry.env.PSObject.Properties[$selectedKey])){throw 'Key is not configured for this server.'}
+        if(-not [IO.File]::Exists((Get-KeyPath $Name $selectedKey))){throw 'Save the key before connecting the server.'}
+    }
     $keys=@($binding.Keys)+@($Key)|Select-Object -Unique
     $entry.command='powershell.exe'
     $entry.args=@('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-NoLogo','-File',$KeyManagerPath,'-Mode','Run','-Server',$Name,'-Package',$binding.Package,'-KeyNames',($keys -join ','))
     # Leave the other env fields untouched; never duplicate the selected plaintext value.
-    if($entry.env){$entry.env.PSObject.Properties.Remove($Key)}
+    if($entry.env){foreach($selectedKey in $Key){$entry.env.PSObject.Properties.Remove($selectedKey)}}
     $replacement=$entry|ConvertTo-Json -Depth 50 -Compress
     $updated=Set-McpEntryText $json $Name $replacement
     $check=ConvertFrom-Json -InputObject $updated
-    if($check.mcpServers.PSObject.Properties[$Name].Value.env -and $check.mcpServers.PSObject.Properties[$Name].Value.env.PSObject.Properties[$Key]){throw 'Validation failed.'}
+    foreach($selectedKey in $Key){
+        if($check.mcpServers.PSObject.Properties[$Name].Value.env -and $check.mcpServers.PSObject.Properties[$Name].Value.env.PSObject.Properties[$selectedKey]){throw 'Validation failed.'}
+    }
     $bytes=$encoding.GetBytes($updated); if($bom){$bytes=[byte[]](@(239,187,191)+$bytes)}
     $temp=$ConfigPath+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
     try{
@@ -140,41 +144,163 @@ if($Mode -eq 'Run'){
     }catch{[Console]::Error.WriteLine('MCP key launcher failed. Check Node.js and saved keys in the key manager.');exit 1}
 }
 # The interactive path never prints a secret or reads it into chat.
-try{
-    if(-not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)){throw 'Run GlobalAgents first to create the MCP configuration.'}
-    $config=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($ConfigPath))
-    $entries=@(foreach($p in $config.mcpServers.PSObject.Properties){
-        $b=Get-McpBinding $p.Value
-        if($b){foreach($k in @($p.Value.env.PSObject.Properties.Name)+@($b.Keys)|Where-Object {$_ -match '^[A-Za-z_][A-Za-z0-9_]*$'}|Select-Object -Unique){
-            [pscustomobject]@{Server=$p.Name;Key=$k;Managed=($k -in $b.Keys)}
-        }}
-    })
-    if(-not $entries.Count){Write-Host 'No supported npx MCP environment keys found.';exit 0}
-    Write-Host 'CyrusAsha MCP Key Manager (Windows encrypted storage)'
-    for($i=0;$i -lt $entries.Count;$i++){
-        $e=$entries[$i];$status=if($e.Managed -and [IO.File]::Exists((Get-KeyPath $e.Server $e.Key))){'saved'}else{'not managed'}
-        Write-Host ('{0}. {1} / {2} [{3}]' -f ($i+1),$e.Server,$e.Key,$status)
+function Read-McpSelection {
+    $prompt='Select a key number, or press Q to exit'
+    if([Console]::IsInputRedirected -or [Console]::IsOutputRedirected){
+        return (Read-Host $prompt)
     }
-    $choice=Read-Host 'Select a key number (Enter to exit)'
-    if([string]::IsNullOrWhiteSpace($choice)){exit 0}
-    $n=0;if(-not [int]::TryParse($choice,[ref]$n) -or $n -lt 1 -or $n -gt $entries.Count){throw 'Invalid selection.'}
-    $selected=$entries[$n-1]
-    if($selected.Managed -and [IO.File]::Exists((Get-KeyPath $selected.Server $selected.Key))){
-        $action=Read-Host 'Enter R to remove the saved key, or press Enter to replace it'
-        if($action -eq 'R'){
-            if((Read-Host 'Removing disables this MCP until a new key is saved. Type YES to confirm') -ceq 'YES'){
-                [IO.File]::Delete((Get-KeyPath $selected.Server $selected.Key))
-                Write-Host 'Saved key removed. The MCP will require a new key on next start.'
-            }
-            exit 0
+    [Console]::Write($prompt+': ')
+    $inputNumber=''
+    while($true){
+        $key=[Console]::ReadKey($true)
+        if($key.Key -eq [ConsoleKey]::Q -and $key.Modifiers -eq 0){
+            [Console]::WriteLine('Q')
+            return 'Q'
         }
-        if($action){exit 0}
+        if($key.Key -eq [ConsoleKey]::Enter){
+            [Console]::WriteLine()
+            return $inputNumber
+        }
+        if($key.Key -eq [ConsoleKey]::Backspace -and $inputNumber.Length){
+            $inputNumber=$inputNumber.Substring(0,$inputNumber.Length-1)
+            [Console]::Write(([string][char]8)+' '+[char]8)
+        }elseif($key.KeyChar -cmatch '^[0-9]$' -and $inputNumber.Length -lt 9){
+            $inputNumber += $key.KeyChar
+            [Console]::Write($key.KeyChar)
+        }
     }
-    $secret=Read-Host 'Enter the new key (hidden; Enter without value to cancel)' -AsSecureString
+}
+
+function Convert-GscPrivateKey {
+    param([Security.SecureString]$InputValue)
+    $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($InputValue)
     try{
-        if($secret.Length -eq 0){exit 0}
-        Save-McpKey $selected.Server $selected.Key $secret
-        Set-McpKeyBinding $selected.Server $selected.Key
-    }finally{$secret.Dispose()}
-    Write-Host 'Saved securely. Restart/reconnect the MCP client to use the key.'
-}catch{Write-Host 'Key setup did not complete. Check the configuration and retry; no key value was printed.' -ForegroundColor Red;exit 1}
+        $raw=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr).Trim().Trim('"')
+        $lf=[string][char]10
+        $raw=$raw.Replace('\r\n',$lf).Replace('\n',$lf).Replace(([string][char]13)+$lf,$lf).Trim()
+        if($raw -cnotmatch '\A-----BEGIN (PRIVATE KEY|RSA PRIVATE KEY)-----\n[A-Za-z0-9+/=\n]+\n-----END \1-----\z'){
+            return $null
+        }
+        ConvertTo-SecureString ($raw+$lf) -AsPlainText -Force
+    }finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
+}
+
+function Invoke-McpFieldSetup {
+    param([string]$Name,[string[]]$Fields)
+    $values=[Collections.Generic.List[Security.SecureString]]::new()
+    try{
+        for($i=0;$i -lt $Fields.Count;$i++){
+            $field=$Fields[$i]
+            $hint=if($field -eq 'GSC_PRIVATE_KEY'){'Paste the private_key JSON value on one line with literal \n'}else{'Hidden input'}
+            $inputValue=Read-Host ('{0}/{1} {2} ({3}; Enter to go back)' -f ($i+1),$Fields.Count,$field,$hint) -AsSecureString
+            if(-not $inputValue -or -not $inputValue.Length){
+                if($inputValue){$inputValue.Dispose()}
+                Write-Host 'Cancelled. No fields saved.'
+                return
+            }
+            if($field -eq 'GSC_PRIVATE_KEY'){
+                try{$pem=Convert-GscPrivateKey $inputValue}finally{$inputValue.Dispose()}
+                if(-not $pem){
+                    Write-Host 'Invalid private key format. Paste the private_key JSON value with the PEM markers.' -ForegroundColor Yellow
+                    return
+                }
+                $values.Add($pem)
+            }else{
+                $values.Add($inputValue)
+            }
+        }
+        $snapshots=@(foreach($field in $Fields){
+            $path=Get-KeyPath $Name $field
+            $bytes=if([IO.File]::Exists($path)){[IO.File]::ReadAllBytes($path)}
+            [pscustomobject]@{Path=$path; Bytes=$bytes}
+        })
+        $saved=0
+        try{
+            for($i=0;$i -lt $Fields.Count;$i++){
+                Save-McpKey $Name $Fields[$i] $values[$i]
+                $saved++
+            }
+            Set-McpKeyBinding $Name $Fields
+        }catch{
+            for($i=0;$i -lt $saved;$i++){
+                $snap=$snapshots[$i]
+                if($null -eq $snap.Bytes){[IO.File]::Delete($snap.Path)}
+                else{
+                    $tmp=$snap.Path+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+                    try{
+                        [IO.File]::WriteAllBytes($tmp,[byte[]]$snap.Bytes)
+                        [IO.File]::Replace($tmp,$snap.Path,[NullString]::Value)
+                    }finally{if([IO.File]::Exists($tmp)){[IO.File]::Delete($tmp)}}
+                }
+            }
+            throw
+        }
+        Write-Host ('Saved {0} field(s) securely. Restart/reconnect the MCP client to use them.' -f $Fields.Count)
+    }finally{
+        foreach($secure in $values){$secure.Dispose()}
+    }
+}function Invoke-McpKeyMenu {
+    if(-not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)){
+        Write-Host 'Run GlobalAgents first to create the MCP configuration.' -ForegroundColor Yellow
+        return 1
+    }
+    while($true){
+        try{
+            $config=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($ConfigPath))
+            $entries=@(foreach($p in $config.mcpServers.PSObject.Properties){
+                $binding=Get-McpBinding $p.Value
+                if($binding -and $p.Name -match '^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$'){
+                    $allKeys=@(@($p.Value.env.PSObject.Properties.Name)+@($binding.Keys)|Where-Object {$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,127}$'}|Sort-Object -Unique)
+                    $fields=@($allKeys | Sort-Object @{Expression={
+                        if($_ -match '(?i)(SECRET|PASSWORD|TOKEN|PRIVATE|API_?KEY|ACCESS_?KEY)'){1}else{0}
+                    }}, @{Expression={$_}})
+                    if($fields.Count){
+                        $savedFields=@($fields|Where-Object {
+                            $_ -in $binding.Keys -and [IO.File]::Exists((Get-KeyPath $p.Name $_))
+                        })
+                        [pscustomobject]@{Server=$p.Name; Fields=$fields; Saved=$savedFields}
+                    }                }
+            })
+        }catch{
+            Write-Host 'Could not read the MCP configuration. Check mcp.json and open the manager again.' -ForegroundColor Red
+            return 1
+        }
+        Write-Host ''
+        Write-Host 'CyrusAsha MCP Key Manager (Windows encrypted storage)'
+        if(-not $entries.Count){Write-Host 'No supported npx MCP environment keys found.'}
+        for($i=0;$i -lt $entries.Count;$i++){
+            $e=$entries[$i]
+            $status=('{0}/{1} saved' -f $e.Saved.Count,$e.Fields.Count)
+            Write-Host ('{0}. {1} [{2}]' -f ($i+1),$e.Server,$status)
+        }
+        $choice=Read-McpSelection
+        if($null -eq $choice -or $choice.Trim() -eq 'Q'){return 0}
+        if([string]::IsNullOrWhiteSpace($choice)){continue}
+        $n=0
+        if(-not [int]::TryParse($choice,[ref]$n) -or $n -lt 1 -or $n -gt $entries.Count){
+            Write-Host 'Invalid key number. Try again.' -ForegroundColor Yellow
+            continue
+        }
+        $selected=$entries[$n-1]
+        try{
+            Write-Host ('Fields: '+($selected.Fields -join ', '))
+            $action=Read-Host 'Enter to set all fields | R to remove saved fields | B to go back'
+            if($action -eq 'B'){continue}
+            if($action -eq 'R'){
+                if(-not $selected.Saved.Count){Write-Host 'No saved fields to remove.';continue}
+                if((Read-Host 'Type YES to remove; Enter to go back') -ceq 'YES'){
+                    foreach($field in $selected.Saved){[IO.File]::Delete((Get-KeyPath $selected.Server $field))}
+                    Write-Host 'Saved fields removed. The MCP will require them on next start.'
+                }
+                continue
+            }
+            if(-not [string]::IsNullOrWhiteSpace($action)){
+                Write-Host 'Action cancelled.'
+                continue
+            }
+            Invoke-McpFieldSetup $selected.Server $selected.Fields        }catch{
+            Write-Host 'Key setup did not complete. Check the configuration and retry; no key value was printed.' -ForegroundColor Red
+        }
+    }
+}
+exit (Invoke-McpKeyMenu)

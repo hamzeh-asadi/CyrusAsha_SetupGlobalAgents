@@ -184,7 +184,7 @@ Setup copies the two public launchers beside the central `mcp.json`. It does not
 | Encrypted MCP values | `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys\*.dpapi` (created when a key is saved; outside Git and `.agents`) |
 
 1. Run the setup CMD from the repository. If both public launchers are already installed, skip setup and open `McpKeys.cmd` directly.
-2. Select a supported server and its environment variable. Enter the key only at the hidden prompt. Saving updates the selected server’s binding, not unrelated entries. Reconnect or restart the MCP client.
+2. Select a supported server. The manager reads its declared environment fields from mcp.json and prompts once per field, with identifiers before secrets. Enter cancels at any empty field without saving any of them. For Search Console, paste the private_key JSON value on one line with literal backslash-n line breaks. Saving updates the selected server’s binding, not unrelated entries. Reconnect or restart the MCP client. The menu returns after each action. Use B then Enter to go back, or press Q from the main menu to quit. The confirmation for removal applies only to the selected server.
 3. To upgrade an old `CyrusAsha_McpKeys.ps1` binding, keep the old script until you re-save its key with the new central launcher and confirm the client works. Setup does not replace a customized central copy.
 
 The menu supports local stdio servers configured as `npx -y <package>` with environment keys. Remote headers, OAuth, CLI-token arguments and other runtimes use the host’s native configuration. Removing a local key does not revoke it at the provider. Rotate any exposed token there.
@@ -192,6 +192,8 @@ The menu supports local stdio servers configured as `npx -y <package>` with envi
 Windows DPAPI protects the stored value under your Windows user account; it does not isolate it from software running as that same user. Re-enter keys on another machine/account. Do not publish your installed `mcp.json` or share credentials in chat. See the [separate-account read-only GitHub pilot](pilots/github-readonly/README.md) for an optional experiment; normal setup does not enable it.
 
 ### فارسی
+
+بعد از انتخاب سرور، منو فیلدهایش را از `mcp.json` می‌خواند. تعداد مرحله‌ها ثابت نیست: اول شناسه‌ها و بعد کلیدها. برای Google Search Console ابتدا `GSC_CLIENT_EMAIL` و بعد `GSC_PRIVATE_KEY` را وارد کن؛ مقدار `private_key` را از JSON در یک خط با `\n`های اصلی بچسبان. اگر مرحله‌ای را خالی بگذاری، هیچ‌کدام ذخیره نمی‌شوند. بعد از ذخیره به منوی اصلی برمی‌گردی. `B` و سپس Enter برای برگشت است و `Q` در منوی اصلی بلافاصله خارج می‌شود.
 
 - **داخل سورس:** `CyrusAsha_SetupGlobalAgents.cmd` نصب را اجرا می‌کند. `McpKeys.cmd` منوی ورود کلید را باز می‌کند و `McpKeys.ps1` اسکریپت همراه آن است.
 - **داخل پوشهٔ مشترک:** هر دو فایل `McpKeys` کنار `%USERPROFILE%\.agents\mcp.json` قرار می‌گیرند. اگر فایل‌ها موجودند، برای ورود کلید نیازی به اجرای دوبارهٔ Setup نیست. اسکیل‌ها و تعریف ایجنت‌ها در `skills` و `agents` همین پوشه‌اند.

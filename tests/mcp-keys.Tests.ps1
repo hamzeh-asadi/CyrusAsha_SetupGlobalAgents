@@ -46,6 +46,44 @@ try{
     $legacy = $c.mcpServers.demo | ConvertTo-Json -Depth 10 | ConvertFrom-Json
     $legacy.args[6] = Join-Path $temp 'CyrusAsha_McpKeys.ps1'
     Assert-True ((Get-McpBinding $legacy).Keys -contains 'TOKEN') 'Legacy binding not recognized'
+    # Menu discovery, cancellation, save and removal use only throwaway config and credentials.
+    & {
+        $ConfigPath=Join-Path $temp 'menu.json'
+        $StoreRoot=Join-Path $temp 'menu-encrypted'
+        $dynamic='{"mcpServers":{"google-search-console":{"command":"npx","args":["-y","@demo/gsc"],"env":{"GSC_PRIVATE_KEY":"","GSC_CLIENT_EMAIL":""}},"project-api":{"command":"npx","args":["-y","@demo/api"],"env":{"DEMO_API_KEY":"","PROJECT_ID":"","SERVICE_USER":""}}}}'
+        [IO.File]::WriteAllText($ConfigPath,$dynamic)
+        $choices=[Collections.Queue]::new()
+        foreach($v in '99','1','1','2','1','1','Q'){$choices.Enqueue($v)}
+        $answers=[Collections.Queue]::new()
+        foreach($v in 'B','','test@example.invalid','','','project-demo','service-user','synthetic-api-secret','','test@example.invalid','-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----','R','YES'){$answers.Enqueue($v)}
+        $promptLog=[Collections.Generic.List[string]]::new()
+        $beforeThirdSelection=[Collections.Generic.List[bool]]::new()
+        function Read-McpSelection {
+            if(-not $choices.Count){throw 'Main menu was not terminated by Q'}
+            if($choices.Count -eq 4){
+                $beforeThirdSelection.Add((-not (Test-Path -LiteralPath $StoreRoot) -and [IO.File]::ReadAllText($ConfigPath) -ceq $dynamic))
+            }
+            $choices.Dequeue()
+        }
+        function Read-Host {
+            param([string]$Prompt,[switch]$AsSecureString)
+            if(-not $answers.Count){throw 'Unexpected prompt'}
+            $promptLog.Add($Prompt)
+            $v=$answers.Dequeue()
+            if($AsSecureString){
+                if($v){ConvertTo-SecureString $v -AsPlainText -Force}else{[Security.SecureString]::new()}
+            }else{$v}
+        }
+        Assert-True ((Invoke-McpKeyMenu) -eq 0) 'Q did not exit successfully'
+        Assert-True ($choices.Count -eq 0 -and $answers.Count -eq 0) 'Menu did not consume expected navigation'
+        Assert-True ($beforeThirdSelection.Count -eq 1 -and $beforeThirdSelection[0]) 'Cancel wrote data'
+        $menuJson=ConvertFrom-Json ([IO.File]::ReadAllText($ConfigPath))
+        Assert-True (@((Get-McpBinding $menuJson.mcpServers.'project-api').Keys).Count -eq 3) 'Three-field binding failed'
+        Assert-True (@((Get-McpBinding $menuJson.mcpServers.'google-search-console').Keys).Count -eq 2) 'Two-field binding failed'
+        Assert-True ((Get-ChildItem -LiteralPath $StoreRoot -Filter '*.dpapi').Count -eq 3) 'Remove did not preserve the unrelated server'
+        Assert-True (@($promptLog|Where-Object {$_ -like '1/2 GSC_CLIENT_EMAIL*'}).Count -eq 2) 'Search Console email was not first'
+        Assert-True (@($promptLog|Where-Object {$_ -like '3/3 DEMO_API_KEY*'}).Count -eq 1) 'API key was not last'
+    }
     # Setup should copy only the public pair alongside MCP, never start the menu.
     $repo=Split-Path -Parent $PSScriptRoot
     $setup=Join-Path $repo 'CyrusAsha_GlobalAgents.ps1'
