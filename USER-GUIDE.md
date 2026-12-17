@@ -173,18 +173,28 @@ Initialize-AgentWorkspace -Path . -Full
 
 <a id="optional-mcp-key-manager"></a>
 ## Optional MCP key manager / مدیریت اختیاری کلیدها
-For an experimental separate-account alternative for a single GitHub repository, see the [read-only GitHub MCP pilot](pilots/github-readonly/README.md). It is not installed or enabled by GlobalAgents setup. / [پایلوت اختیاری GitHub فقط‌خواندنی با حساب جدا](pilots/github-readonly/README.md) در Setup عادی نصب یا فعال نمی‌شود.
 
-### English
+Setup copies the two public launchers beside the central `mcp.json`. It does not open the menu, move credentials, or rewrite an existing MCP binding.
 
-After running GlobalAgents, double-click `CyrusAsha_McpKeys.cmd` (or run `.\CyrusAsha_McpKeys.ps1` in PowerShell). Select a numbered server/environment variable and enter the key at the hidden prompt. To rotate it or remove it, open the same tool again. Restart or reconnect the MCP client after a change.
+| What | Where on Windows |
+| --- | --- |
+| Installer and public launchers in the repository | `CyrusAsha_SetupGlobalAgents.cmd`, `McpKeys.cmd`, `McpKeys.ps1` |
+| Shared MCP configuration and installed launchers | `%USERPROFILE%\.agents\mcp.json`, `%USERPROFILE%\.agents\McpKeys.cmd`, `%USERPROFILE%\.agents\McpKeys.ps1` |
+| Shared skills, agent definitions and guidance | `%USERPROFILE%\.agents\skills`, `%USERPROFILE%\.agents\agents`, and the instruction files at the root of `.agents` |
+| Encrypted MCP values | `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys\*.dpapi` (created when a key is saved; outside Git and `.agents`) |
 
-The manager supports existing local stdio MCPs using `npx -y <package>` with keys in `env` (such as GitHub, Brave Search, and other compatible servers). It changes only the selected server's command and key field in the central MCP file, leaves all other entries and environment fields intact, and never installs a server during key setup. The selected value is stored using Windows DPAPI (CurrentUser) under `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys`, outside the repository and shared .agents tree. At server startup the launcher supplies the key to the child process environment, not the command line, model context or MCP JSON. Node.js and npm are required for that particular server as before. Missing or unreadable keys fail closed. Removing a key stops that server from starting until a new key is entered; it does not revoke it at the provider.
+1. Run the setup CMD from the repository. If both public launchers are already installed, skip setup and open `McpKeys.cmd` directly.
+2. Select a supported server and its environment variable. Enter the key only at the hidden prompt. Saving updates the selected server’s binding, not unrelated entries. Reconnect or restart the MCP client.
+3. To upgrade an old `CyrusAsha_McpKeys.ps1` binding, keep the old script until you re-save its key with the new central launcher and confirm the client works. Setup does not replace a customized central copy.
 
-This is opt-in: ordinary GlobalAgents sync continues unchanged. Existing plaintext entries and other clients' independent configs are not migrated automatically; select each relevant key separately. Servers with tokens in CLI arguments (for example the current Supabase entry), remote header authentication, multiline PEMs and other runtimes are not supported by this first version. Do not paste secret values into chat or command lines. If a token may have been exposed, revoke/rotate it with the provider. Keep the project/launcher at its configured path; if it moves, use the key manager to reconnect the affected entry. The Windows encryption protects data at rest from other user accounts; it is not an isolation boundary against code running as your own Windows user, nor does it prevent an MCP server from exposing a key. Use trusted MCP packages and least-privilege tokens. Keys need re-entry on a different Windows user/machine.
+The menu supports local stdio servers configured as `npx -y <package>` with environment keys. Remote headers, OAuth, CLI-token arguments and other runtimes use the host’s native configuration. Removing a local key does not revoke it at the provider. Rotate any exposed token there.
+
+Windows DPAPI protects the stored value under your Windows user account; it does not isolate it from software running as that same user. Re-enter keys on another machine/account. Do not publish your installed `mcp.json` or share credentials in chat. See the [separate-account read-only GitHub pilot](pilots/github-readonly/README.md) for an optional experiment; normal setup does not enable it.
 
 ### فارسی
 
-پس از اجرای GlobalAgents، روی فایل `CyrusAsha_McpKeys.cmd` دوبار کلیک کنید. شماره سرور و کلید را انتخاب کنید؛ مقدار کلید را در فیلد مخفی وارد کنید. برای تعویض یا حذف دوباره همین ابزار را باز کنید. پس از تغییر، اتصال MCP را دوباره برقرار کنید یا ایجنت را مجدداً اجرا کنید.
-
-ابزار فقط همان ورودی انتخاب‌شده را در فایل MCP مرکزی تغییر می‌دهد؛ تنظیمات دیگر، جانکشن‌ها و روند معمول همگام‌سازی دست‌نخورده می‌مانند. کلید واقعی با DPAPI ویندوز در پوشه محلی کاربر خارج از مخزن و .agents ذخیره می‌شود و هنگام اجرا به محیط فرایند MCP داده می‌شود. هیچ کلید واقعی‌ای در فایل MCP، آرگومان فرمان یا گزارش ابزار نوشته نمی‌شود. این نسخه برای MCPهای محلی npx با کلید در env طراحی شده است؛ آرگومان‌های حاوی کلید، سرویس‌های راه دور، PEM چندخطی و سایر runtimeها هنوز پشتیبانی نمی‌شوند. فایل‌های مستقل ایجنت‌ها خودکار بازنویسی نمی‌شوند. کلید قبلی در سرویس اصلی را در صورت احتمال افشا باطل کنید. رمزگذاری مانع دسترسی سایر حساب‌های ویندوز می‌شود، نه برنامه‌های مخرب تحت همان حساب. کلید در حساب یا دستگاه دیگر باید مجدداً وارد شود.
+- **داخل سورس:** `CyrusAsha_SetupGlobalAgents.cmd` نصب را اجرا می‌کند. `McpKeys.cmd` منوی ورود کلید را باز می‌کند و `McpKeys.ps1` اسکریپت همراه آن است.
+- **داخل پوشهٔ مشترک:** هر دو فایل `McpKeys` کنار `%USERPROFILE%\.agents\mcp.json` قرار می‌گیرند. اگر فایل‌ها موجودند، برای ورود کلید نیازی به اجرای دوبارهٔ Setup نیست. اسکیل‌ها و تعریف ایجنت‌ها در `skills` و `agents` همین پوشه‌اند.
+- **محل کلیدها:** بعد از اولین ذخیره، فایل‌های رمزنگاری‌شدهٔ `*.dpapi` در `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys` قرار می‌گیرند، نه در `.agents`، نه در Git. رمزنگاری ویندوز برای حساب فعلی است و برنامه‌هایی را که با همین حساب اجرا می‌شوند از کلید جدا نمی‌کند.
+- **نحوهٔ استفاده:** `McpKeys.cmd` را باز کن، سرور و متغیر را انتخاب کن، کلید را در ورودی مخفی وارد کن و اتصال MCP را دوباره باز کن. فقط ورودی انتخاب‌شده تغییر می‌کند. نصب عادی نه منو را باز می‌کند و نه کلیدهای قبلی را خودکار جابه‌جا می‌کند. اگر تنظیم قدیمی به `CyrusAsha_McpKeys.ps1` اشاره می‌کند، فایل قدیمی را تا ذخیرهٔ دوبارهٔ همان کلید و تأیید اتصال نگه دار.
+- **پاکسازی:** کل `.agents` را حذف نکن. `mcp.json`، اسکیل‌ها، تعریف ایجنت‌ها، دستورالعمل‌ها، هوک‌ها و جانکشن‌ها را نگه دار. فقط فایل‌های آرشیویِ شناسایی‌شده را به پشتیبان منتقل کن. حذف کلید محلی، آن را در سرویس اصلی لغو نمی‌کند.

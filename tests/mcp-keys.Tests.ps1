@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference='Stop'
-$KeyManagerPath=Join-Path (Split-Path -Parent $PSScriptRoot) 'CyrusAsha_McpKeys.ps1'
+$KeyManagerPath=Join-Path (Split-Path -Parent $PSScriptRoot) 'McpKeys.ps1'
 $ast=[Management.Automation.Language.Parser]::ParseFile($KeyManagerPath,[ref]$null,[ref]$null)
 foreach($fn in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$false)){
     . ([scriptblock]::Create($fn.Extent.Text))
@@ -42,6 +42,36 @@ try{
     $secret=ConvertTo-SecureString 'synthetic-test-key-123' -AsPlainText -Force
     try{Save-McpKey demo TOKEN $secret}finally{$secret.Dispose()}
     Assert-True ([IO.File]::Exists($path)) 'Rotation failed'
+    Assert-True ([IO.Path]::GetFileName($c.mcpServers.demo.args[6]) -eq 'McpKeys.ps1') 'Unexpected launcher name'
+    $legacy = $c.mcpServers.demo | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+    $legacy.args[6] = Join-Path $temp 'CyrusAsha_McpKeys.ps1'
+    Assert-True ((Get-McpBinding $legacy).Keys -contains 'TOKEN') 'Legacy binding not recognized'
+    # Setup should copy only the public pair alongside MCP, never start the menu.
+    $repo=Split-Path -Parent $PSScriptRoot
+    $setup=Join-Path $repo 'CyrusAsha_GlobalAgents.ps1'
+    $parseErrors=$null
+    $setupAst=[Management.Automation.Language.Parser]::ParseFile($setup,[ref]$null,[ref]$parseErrors)
+    Assert-True (-not $parseErrors) 'Setup parse failure'
+    $deployment=$setupAst.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Install-CentralMcpKeyManager'},$true)
+    Assert-True ($null -ne $deployment) 'Central launcher installer missing'
+    . ([scriptblock]::Create($deployment.Extent.Text))
+    $central=Join-Path $temp 'central test'
+    [IO.Directory]::CreateDirectory($central)|Out-Null
+    $centralMcp=Join-Path $central 'mcp.json'
+    [IO.File]::WriteAllText($centralMcp,$fixture)
+    $centralHash=(Get-FileHash -LiteralPath $centralMcp).Hash
+    Install-CentralMcpKeyManager -SourceDirectory $repo -CentralDirectory $central
+    Install-CentralMcpKeyManager -SourceDirectory $repo -CentralDirectory $central
+    foreach($n in 'McpKeys.cmd','McpKeys.ps1'){
+        Assert-True ((Get-FileHash -LiteralPath (Join-Path $repo $n)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $central $n)).Hash) 'Launcher copy differs'
+    }
+    Assert-True ((Get-FileHash -LiteralPath $centralMcp).Hash -eq $centralHash) 'Setup changed MCP fixture'
+    Assert-True (@(Get-ChildItem -LiteralPath $central -Force).Count -eq 3) 'Unexpected files copied'
+    $changed=Join-Path $central 'McpKeys.cmd'
+    [IO.File]::WriteAllText($changed,'@rem custom fixture')
+    $blocked=$false
+    try{Install-CentralMcpKeyManager -SourceDirectory $repo -CentralDirectory $central}catch{$blocked=$true}
+    Assert-True ($blocked -and [IO.File]::ReadAllText($changed) -eq '@rem custom fixture') 'Setup overwrote a local launcher'
     # Local synthetic stdio server: no installation, network, or real secret.
     $bin=Join-Path $temp 'bin'
     $npm=Join-Path $bin 'node_modules\npm\bin'

@@ -9,6 +9,20 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $KeyManagerPath = $PSCommandPath
+# Prefer the stable installed copy for new bindings when it is byte-identical.
+# Explicit custom configuration paths and older/missing copies keep the invoked path.
+if ($Mode -eq 'Menu') {
+    $defaultConfig = Join-Path $env:USERPROFILE '.agents\mcp.json'
+    if ([IO.Path]::GetFullPath($ConfigPath) -ieq [IO.Path]::GetFullPath($defaultConfig)) {
+        $installed = Join-Path (Split-Path -Parent $defaultConfig) 'McpKeys.ps1'
+        $candidate = Get-Item -LiteralPath $installed -Force -ErrorAction SilentlyContinue
+        if ($candidate -and -not $candidate.PSIsContainer -and
+            -not ($candidate.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+            (Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $PSCommandPath).Hash) {
+            $KeyManagerPath = $installed
+        }
+    }
+}
 
 function Get-KeyPath {
     param([string]$Name,[string]$Key)
@@ -36,7 +50,7 @@ function Get-McpBinding {
     if ($Entry.command -in @('npx','npx.cmd') -and $a.Count -eq 2 -and $a[0] -eq '-y') {
         $pkg=$a[1]; $names=@()
     } elseif ($Entry.command -eq 'powershell.exe' -and $a.Count -eq 15 -and $a[0] -eq '-NoProfile' -and $a[5] -eq '-File' -and
-              [IO.Path]::GetFileName([string]$a[6]) -eq 'CyrusAsha_McpKeys.ps1' -and $a[7] -eq '-Mode' -and $a[8] -eq 'Run' -and $a[9] -eq '-Server' -and $a[11] -eq '-Package' -and $a[13] -eq '-KeyNames') {
+              [IO.Path]::GetFileName([string]$a[6]) -in @('McpKeys.ps1','CyrusAsha_McpKeys.ps1') -and $a[7] -eq '-Mode' -and $a[8] -eq 'Run' -and $a[9] -eq '-Server' -and $a[11] -eq '-Package' -and $a[13] -eq '-KeyNames') {
         $pkg=$a[12]; $names=@($a[14] -split ',')
     } else { return }
     if ($pkg -notmatch '^(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_.-]+)?$' -or $pkg.StartsWith('-')) { return }

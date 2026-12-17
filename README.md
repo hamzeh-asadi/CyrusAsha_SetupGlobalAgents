@@ -487,7 +487,7 @@ From PowerShell, use the launcher in the checked-out repository. It applies setu
 
 ### 1. Configure API keys / تنظیم کلیدهای API
 
-For supported local stdio servers, use [the optional MCP key manager](USER-GUIDE.md#optional-mcp-key-manager). It asks for values privately and keeps them out of the shared configuration. For other servers, follow the host's native secret configuration.
+After setup, open `%USERPROFILE%\.agents\McpKeys.cmd`; the companion `McpKeys.ps1` sits beside `mcp.json`. Encrypted values are stored separately under `%LOCALAPPDATA%\CyrusAsha\GlobalAgents\McpKeys`. See the [English/Persian file map and upgrade instructions](USER-GUIDE.md#optional-mcp-key-manager).
 
 برای سرورهای پشتیبانی‌شده، از [مدیر اختیاری کلیدهای MCP](USER-GUIDE.md#optional-mcp-key-manager) استفاده کنید. کلید واقعی را در JSON مشترک، Git یا چت نگذارید. روش بقیهٔ سرورها به تنظیمات امن خود ایجنت بستگی دارد.
 

@@ -700,6 +700,42 @@ try {
 
 # Install optional MCP runtimes and browser dependencies separately, not during setup.
 
+# Copy only public launchers. Running the menu is a separate, explicit action.
+function Install-CentralMcpKeyManager {
+    param([string]$SourceDirectory,[string]$CentralDirectory)
+    $central = Get-Item -LiteralPath $CentralDirectory -Force -ErrorAction Stop
+    if (-not $central.PSIsContainer -or ($central.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Expected a physical central .agents directory.'
+    }
+    $copies = @()
+    foreach ($name in 'McpKeys.ps1','McpKeys.cmd') {
+        $source = Get-Item -LiteralPath (Join-Path $SourceDirectory $name) -Force -ErrorAction Stop
+        if ($source.PSIsContainer -or ($source.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Expected an ordinary bundled key manager file.'
+        }
+        $target = Join-Path $central.FullName $name
+        $existing = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        if ($existing) {
+            if ($existing.PSIsContainer -or ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                (Get-FileHash -LiteralPath $source.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
+                throw 'A different or linked central MCP Keys file was preserved.'
+            }
+        } else {
+            $copies += [pscustomobject]@{ Source=$source.FullName; Target=$target }
+        }
+    }
+    foreach($copy in $copies) {
+        [IO.File]::Copy($copy.Source,$copy.Target,$false)
+    }
+}
+
+try {
+    Install-CentralMcpKeyManager -SourceDirectory $PSScriptRoot -CentralDirectory $CentralDir
+    Write-Host '[OK] MCP Keys launcher available next to central mcp.json.' -ForegroundColor Cyan
+} catch {
+    Write-Host '[WARN] MCP Keys launcher not updated; check bundled or existing central files.' -ForegroundColor DarkYellow
+}
+
 # Copy only the selected skill tree; do not discover provider builds or test fixtures.
 # Merge files without deleting locally added files in the destination.
 function Copy-CuratedSkill {
